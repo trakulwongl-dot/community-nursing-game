@@ -42,6 +42,10 @@ tr.no td{color:var(--muted);background:#fbf6ea}
 .bar{height:8px;border:1.5px solid var(--ink);border-radius:6px;background:var(--soft);overflow:hidden;margin-top:4px}.bar i{display:block;height:100%;background:var(--leaf)}
 :focus-visible{outline:3px solid var(--sea);outline-offset:2px}
 [hidden]{display:none!important}
+.rub{display:grid;gap:6px}.rub select{width:100%;max-width:100%;font-size:13.5px}
+.pc{border:2px solid var(--ink);border-radius:12px;padding:10px;background:#fff;display:grid;gap:8px}.pc.live{background:#fff4d6;border-width:3px}
+.livebox{border:3px solid var(--rose);border-radius:12px;padding:10px;background:#fff4d6;display:grid;gap:6px}.livebox b.big{font-family:var(--fd);font-size:22px}
+.pcalc{font-family:var(--fd)}
 </style></head><body><div class="wrap">
 <header class="row" style="justify-content:space-between"><div><h1>หน้าครู</h1><div class="note">10130364 การพยาบาลชุมชน 2 · เฉพาะผู้สอน</div></div><span class="row"><a class="btn alt" style="text-decoration:none" href="map.html">แผนที่</a><a class="btn alt" style="text-decoration:none" href="leaderboard.html">กระดานอันดับ</a><a class="btn alt" style="text-decoration:none" href="game.html">กลับไปเกม</a></span></header>
 
@@ -57,6 +61,15 @@ tr.no td{color:var(--muted);background:#fbf6ea}
     <div class="note">นิสิตเห็นสถานะนี้เมื่อเกมหรือแผนที่อ่านค่าจากเซิร์ฟเวอร์ กดสวิตช์แล้วกด "บันทึก"</div>
     <div class="chs" id="chs"></div>
     <div class="row"><button class="btn" id="saveOpen">บันทึกการเปิด/ล็อก</button><span class="msg" id="omsg"></span></div>
+  </section>
+
+  <section class="card" id="pres">
+    <div class="row" style="justify-content:space-between"><h2>เวทีนำเสนอ · ดาวเพื่อน + rubric ครู</h2><select id="psess" aria-label="ชุดการนำเสนอ"><option value="s1">นำเสนอผลการสำรวจชุมชน (ใบงานที่ 1)</option><option value="s2">นำเสนอโครงการ (ใบงานที่ 2)</option></select></div>
+    <div class="note">กด "เปิดรอบให้ดาว" เมื่อกลุ่มเริ่มนำเสนอ นิสิตที่เปิดแผนที่อยู่จะเห็นการ์ดให้ดาว 1–5 ภายในไม่กี่วินาที (กลุ่มที่นำเสนอให้ตัวเองไม่ได้) เปิดกลุ่มถัดไปได้เลย ระบบปิดรอบก่อนหน้าให้อัตโนมัติ · ทุกคนที่ให้ดาวถูกบันทึกว่า "มา" ในคาบนั้น และได้คะแนนมีส่วนร่วมของป้ายนี้ตามสัดส่วนกลุ่มที่ให้ดาว · คะแนน rubric นิสิตเห็นเป็นดาว 0–5 เท่านั้น และเห็นหลังเปิดสวิตช์ด้านล่าง</div>
+    <div id="plive"></div>
+    <div class="chs"><label class="ch"><span>ประกาศผล: นิสิตเห็นดาวครูและความคิดเห็นถึงกลุ่มตัวเอง</span><input type="checkbox" class="sw" id="prev" aria-label="ประกาศดาวครูให้นิสิตเห็น"></label></div>
+    <div id="pbox" style="display:grid;gap:10px"></div>
+    <div class="row"><button class="btn alt" type="button" id="pref">รีเฟรชเวทีนำเสนอ</button><button class="btn alt" type="button" id="pcsv">ส่งออกคะแนนนำเสนอ CSV</button><span class="msg" id="pmsg2"></span></div>
   </section>
 
   <section class="card">
@@ -144,7 +157,7 @@ async function load(){
   CHN.forEach((_,i)=>{const s=$("sw"+(i+1));if(s)s.checked=!!j.open[i+1]});
   $("hmsg").textContent=j.hhErr?"อ่านชีตเก็บข้อมูลไม่ได้: "+j.hhErr:"";$("hmsg").className="msg err";if(j.gcfg){$("gn").value=j.gcfg.n;$("gmax").value=j.gcfg.max;$("glock").checked=!!j.gcfg.lock}
   if(j.att){$("atam").checked=!!j.att.open.am;$("atpm").checked=!!j.att.open.pm}
-  render();try{await loadAtt()}catch(e){}try{await loadGW()}catch(e){}
+  render();try{await loadAtt()}catch(e){}try{await loadGW()}catch(e){}try{await loadPres()}catch(e){}
   const un=j.rows.filter(r=>!r.group).length;$("gunas").textContent=un?`ยังไม่ได้เลือกกลุ่ม ${un} คน`:"ทุกคนเลือกกลุ่มแล้ว"}
 function buildChs(){$("chs").innerHTML=CHN.map((n,i)=>`<label class="ch"><span>${esc(n)}</span><input type="checkbox" class="sw" id="sw${i+1}" aria-label="${esc(n)}"></label>`).join("")}
 function renderHH(){
@@ -160,11 +173,12 @@ function render(){renderHH();
   const fg=$("fg"),cur=fg.value;fg.innerHTML='<option value="">ทุกกลุ่ม</option>'+Object.keys(gm).sort().map(g=>`<option value="${esc(g)}">กลุ่ม ${esc(g)}</option>`).join("");fg.value=cur;
   table();
   $("foot").textContent=`ข้อมูลล่าสุดเมื่อ ${new Date().toLocaleTimeString("th-TH")} · แถวทดสอบที่ไม่มีรหัสนิสิต ${DATA.nosid} แถว · ผู้เล่นที่รหัสไม่อยู่ในรายชื่อ ${DATA.extra} คน`}
-const COLS=[["group","กลุ่ม"],["sid","รหัสนิสิต"],["name","ชื่อ-สกุล"],["nick","ชื่อเล่น"],["score","แต้ม",1],["st","ดาว",1],["lv","ด่าน",1],["d2","จัดเรียงวินิจฉัย ★",1],["d3","ออกแบบตาราง ★",1],["d4","ศึกประชาคม ★",1],["d5","ศึกปาข้ามรั้ว ★",1],["dp","แต้มศึกปา",1],["d6","แยกประเภทการประเมิน ★",1],["d7","คำนวณประสิทธิผล ★",1],["up","แต้มแคสตรีท",1],["att","มาเรียน (คาบ)",1],["pt","ส่วนร่วม /5 (รวมโบนัส)",1],["t","เล่นล่าสุด"],["state","สถานะ"]];
+const COLS=[["group","กลุ่ม"],["sid","รหัสนิสิต"],["name","ชื่อ-สกุล"],["nick","ชื่อเล่น"],["score","แต้ม",1],["st","ดาว",1],["lv","ด่าน",1],["d2","จัดเรียงวินิจฉัย ★",1],["d3","ออกแบบตาราง ★",1],["d4","ศึกประชาคม ★",1],["d5","ศึกปาข้ามรั้ว ★",1],["dp","แต้มศึกปา",1],["d6","แยกประเภทการประเมิน ★",1],["d7","คำนวณประสิทธิผล ★",1],["up","แต้มแคสตรีท",1],["pr","ให้ดาวเพื่อน",1],["att","มาเรียน (คาบ)",1],["pt","ส่วนร่วม /5 (รวมโบนัส)",1],["t","เล่นล่าสุด"],["state","สถานะ"]];
 const d2=r=>(r.m&&r.m["ch2-diag"])?r.m["ch2-diag"].best:-1,d3=r=>(r.m&&r.m["ch2-dummy"])?r.m["ch2-dummy"].best:-1,d4=r=>(r.m&&r.m["ch2-rank"])?r.m["ch2-rank"].best:-1,d5=r=>(r.m&&r.m["ch3-duel"])?r.m["ch3-duel"].best:-1,d6=r=>(r.m&&r.m["ch4-type"])?r.m["ch4-type"].best:-1,d7=r=>(r.m&&r.m["ch4-calc"])?r.m["ch4-calc"].best:-1;
-const CHM={2:5,3:1,4:2},cnt=(r,c)=>Object.keys(r.m||{}).filter(k=>k.indexOf("ch"+c+"-")===0).length;
-const pt1=r=>Math.min(5,Math.min(1,(r.lv||0)/4)+Math.min(1,(cnt(r,2)+((r.hh&&r.hh.met)?1:0))/CHM[2])+Math.min(1,cnt(r,3)/CHM[3])+Math.min(1,cnt(r,4)/CHM[4])+((r.hh&&r.hh.bonus)||0));
-function val(r,k){return k==="d6"?d6(r):k==="d7"?d7(r):k==="up"?(r.up||0):k==="d5"?d5(r):k==="dp"?(r.dp||0):k==="d4"?d4(r):k==="d3"?d3(r):k==="att"?(r.a?r.a.p:0):k==="pt"?pt1(r):k==="d2"?d2(r):k==="st"?stars(r):k==="state"?statusOf(r):r[k]}
+const prf=(r,s)=>{const p=r.pr&&r.pr[s];return p&&p.need?Math.min(1,p.rated/p.need):0},prt=(r,s)=>{const p=r.pr&&r.pr[s];return p&&p.need?p.rated+"/"+p.need:""},prs=r=>["s1","s2"].map(s=>prt(r,s)).filter(Boolean).join(" · ")||"-";
+const CHM={2:5,3:2,4:2},cnt=(r,c)=>Object.keys(r.m||{}).filter(k=>k.indexOf("ch"+c+"-")===0).length;
+const pt1=r=>Math.min(5,Math.min(1,(r.lv||0)/4)+Math.min(1,(cnt(r,2)+((r.hh&&r.hh.met)?1:0)+prf(r,"s1"))/CHM[2])+Math.min(1,(cnt(r,3)+prf(r,"s2"))/CHM[3])+Math.min(1,cnt(r,4)/CHM[4])+((r.hh&&r.hh.bonus)||0));
+function val(r,k){return k==="pr"?prf(r,"s1")+prf(r,"s2"):k==="d6"?d6(r):k==="d7"?d7(r):k==="up"?(r.up||0):k==="d5"?d5(r):k==="dp"?(r.dp||0):k==="d4"?d4(r):k==="d3"?d3(r):k==="att"?(r.a?r.a.p:0):k==="pt"?pt1(r):k==="d2"?d2(r):k==="st"?stars(r):k==="state"?statusOf(r):r[k]}
 function gopts(cur){const n=(DATA.gcfg&&DATA.gcfg.n)||7;let h=`<option value="">—</option>`;for(let k=1;k<=n;k++)h+=`<option value="${k}"${String(cur)===String(k)?" selected":""}>${k}</option>`;
   if(cur&&Number(cur)>n)h+=`<option value="${esc(cur)}" selected>${esc(cur)}</option>`;return h}
 let ATT={};
@@ -195,17 +209,73 @@ function table(){
   let rows=DATA.rows.filter(r=>(!g||String(r.group)===g)&&(!s||statusOf(r)===s)&&(!q||[r.name,r.sid,r.nick].join(" ").toLowerCase().includes(q)));
   rows.sort((a,b)=>{const x=val(a,sortK),y=val(b,sortK);return (typeof x==="number"&&typeof y==="number"?x-y:String(x).localeCompare(String(y),"th",{numeric:true}))*sortD||String(a.sid).localeCompare(String(b.sid))});
   $("tb").innerHTML=rows.map(r=>{const s=statusOf(r),lab={no:"ยังไม่เริ่ม",go:"กำลังเล่น",done:"ผ่านครบ"}[s];
-    return `<tr class="${s==="no"?"no":""}"><td><select class="gsel" data-sid="${esc(r.sid)}" aria-label="กลุ่มของ ${esc(r.name)}">${gopts(r.group)}</select></td><td>${esc(r.sid)}</td><td>${esc(r.name)}</td><td>${esc(r.nick)}</td><td class="n">${r.score}</td><td class="n">${stars(r)}/12</td><td class="n">${r.lv}/4</td><td class="n">${d2(r)<0?"-":d2(r)+"/3"}</td><td class="n">${d3(r)<0?"-":d3(r)+"/3"}</td><td class="n">${d4(r)<0?"-":d4(r)+"/3"}</td><td class="n">${d5(r)<0?"-":d5(r)+"/3"}</td><td class="n">${r.dp||0}</td><td class="n">${d6(r)<0?"-":d6(r)+"/3"}</td><td class="n">${d7(r)<0?"-":d7(r)+"/3"}</td><td class="n">${r.up||0}</td><td class="n">${r.a?r.a.p:0}${r.a&&r.a.l?` (ลา ${r.a.l})`:""}</td><td class="n">${pt1(r).toFixed(2)}</td><td>${r.t?new Date(r.t).toLocaleString("th-TH",{dateStyle:"short",timeStyle:"short"}):"-"}</td><td><span class="pill ${s}">${lab}</span></td></tr>`}).join("")||'<tr><td colspan="19">ไม่พบรายการ</td></tr>'}
+    return `<tr class="${s==="no"?"no":""}"><td><select class="gsel" data-sid="${esc(r.sid)}" aria-label="กลุ่มของ ${esc(r.name)}">${gopts(r.group)}</select></td><td>${esc(r.sid)}</td><td>${esc(r.name)}</td><td>${esc(r.nick)}</td><td class="n">${r.score}</td><td class="n">${stars(r)}/12</td><td class="n">${r.lv}/4</td><td class="n">${d2(r)<0?"-":d2(r)+"/3"}</td><td class="n">${d3(r)<0?"-":d3(r)+"/3"}</td><td class="n">${d4(r)<0?"-":d4(r)+"/3"}</td><td class="n">${d5(r)<0?"-":d5(r)+"/3"}</td><td class="n">${r.dp||0}</td><td class="n">${d6(r)<0?"-":d6(r)+"/3"}</td><td class="n">${d7(r)<0?"-":d7(r)+"/3"}</td><td class="n">${r.up||0}</td><td class="n">${prs(r)}</td><td class="n">${r.a?r.a.p:0}${r.a&&r.a.l?` (ลา ${r.a.l})`:""}</td><td class="n">${pt1(r).toFixed(2)}</td><td>${r.t?new Date(r.t).toLocaleString("th-TH",{dateStyle:"short",timeStyle:"short"}):"-"}</td><td><span class="pill ${s}">${lab}</span></td></tr>`}).join("")||'<tr><td colspan="19">ไม่พบรายการ</td></tr>'}
 $("th").addEventListener("click",e=>{const k=e.target.closest("th")?.dataset.k;if(!k)return;if(sortK===k)sortD*=-1;else{sortK=k;sortD=1}table()});
 ["q","fg","fs"].forEach(i=>$(i).addEventListener("input",()=>DATA&&table()));
 $("refresh").onclick=()=>load().catch(()=>{});
 $("saveHH").onclick=async()=>{try{const counts={};document.querySelectorAll(".hhin").forEach(i=>{counts[i.dataset.g]=i.value});await api({op:"setHouse",counts});msg("hmsg","บันทึกแล้ว",1);await load()}catch(e){msg("hmsg","บันทึกไม่สำเร็จ",0)}};
 $("saveOpen").onclick=async()=>{try{const open={};CHN.forEach((_,i)=>open[i+1]=$("sw"+(i+1)).checked);await api({op:"setOpen",open});msg("omsg","บันทึกแล้ว",1)}catch(e){msg("omsg","บันทึกไม่ได้ ตรวจรหัสครูหรืออินเทอร์เน็ต",0)}};
 $("csv").onclick=()=>{
-  const h=["กลุ่ม","รหัสนิสิต","ชื่อ-สกุล","ชื่อเล่น","แต้ม","ดาวรวม","ด่านที่ไปถึง","ออกแบบตาราง(ดาวดีที่สุด)","ศึกประชาคมจัดลำดับ(ดาวดีที่สุด)","มาเรียน(คาบ)","ลา(คาบ)","จัดเรียงวินิจฉัย(ดาวดีที่สุด)","ศึกปาข้ามรั้ว(ดาวดีที่สุด)","แต้มศึกปาสะสม","แยกประเภทการประเมิน(ดาวดีที่สุด)","คำนวณประสิทธิผล(ดาวดีที่สุด)","แต้มแคสตรีท","เก็บครัวเรือนครบโควตา","โบนัสเก็บเกินโควตา","คะแนนมีส่วนร่วมรวม(เต็ม5)","เล่นล่าสุด","สถานะ"];
+  const h=["กลุ่ม","รหัสนิสิต","ชื่อ-สกุล","ชื่อเล่น","แต้ม","ดาวรวม","ด่านที่ไปถึง","ออกแบบตาราง(ดาวดีที่สุด)","ศึกประชาคมจัดลำดับ(ดาวดีที่สุด)","มาเรียน(คาบ)","ลา(คาบ)","จัดเรียงวินิจฉัย(ดาวดีที่สุด)","ศึกปาข้ามรั้ว(ดาวดีที่สุด)","แต้มศึกปาสะสม","แยกประเภทการประเมิน(ดาวดีที่สุด)","คำนวณประสิทธิผล(ดาวดีที่สุด)","แต้มแคสตรีท","ให้ดาวเพื่อน ผลสำรวจ (ให้/ต้องให้)","ให้ดาวเพื่อน โครงการ (ให้/ต้องให้)","เก็บครัวเรือนครบโควตา","โบนัสเก็บเกินโควตา","คะแนนมีส่วนร่วมรวม(เต็ม5)","เล่นล่าสุด","สถานะ"];
   const q=v=>'"'+String(v==null?"":v).replace(/"/g,'""')+'"';
-  const lines=[h.map(q).join(",")].concat(DATA.rows.map(r=>[r.group,r.sid,r.name,r.nick,r.score,stars(r),r.lv,d3(r)<0?"":d3(r),d4(r)<0?"":d4(r),r.a?r.a.p:0,r.a?r.a.l:0,d2(r)<0?"":d2(r),d5(r)<0?"":d5(r),r.dp||0,d6(r)<0?"":d6(r),d7(r)<0?"":d7(r),r.up||0,(r.hh&&r.hh.met)?"Y":"",(r.hh&&r.hh.bonus)||0,pt1(r).toFixed(2),r.t?new Date(r.t).toISOString():"",statusOf(r)].map(q).join(",")));
+  const lines=[h.map(q).join(",")].concat(DATA.rows.map(r=>[r.group,r.sid,r.name,r.nick,r.score,stars(r),r.lv,d3(r)<0?"":d3(r),d4(r)<0?"":d4(r),r.a?r.a.p:0,r.a?r.a.l:0,d2(r)<0?"":d2(r),d5(r)<0?"":d5(r),r.dp||0,d6(r)<0?"":d6(r),d7(r)<0?"":d7(r),r.up||0,prt(r,"s1"),prt(r,"s2"),(r.hh&&r.hh.met)?"Y":"",(r.hh&&r.hh.bonus)||0,pt1(r).toFixed(2),r.t?new Date(r.t).toISOString():"",statusOf(r)].map(q).join(",")));
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["﻿"+lines.join("\n")],{type:"text/csv;charset=utf-8"}));a.download="progress.csv";document.body.appendChild(a);a.click();a.remove()};
+// ---- เวทีนำเสนอ ----
+const LV_LANG=["ไม่ใช้ภาษาเชิงวิชาการ (ภาษาพูด) ในการนำเสนอ","ภาษาส่วนมากถูกต้องตามหลักวิชาการ แต่ยังพบข้อผิดพลาดอยู่บ้าง","ภาษาส่วนใหญ่ถูกต้องตามหลักวิชาการ","ภาษาถูกต้องตามหลักวิชาการทั้งหมด อย่างเป็นธรรมชาติ"];
+const LV_TECH=["ไม่มีการใช้สื่อหรือภาพประกอบ","ใช้สื่อหรือภาพประกอบไม่เหมาะสม ไม่สอดคล้องกับประเด็นที่นำเสนอ","ใช้สื่อหรือภาพประกอบเหมาะสม แต่ยังขาดความน่าสนใจ","ใช้สื่อหรือภาพประกอบที่เหมาะสมมากกับข้อมูลทุกเรื่อง สื่อน่าสนใจมาก"];
+const RUB={
+ s1:[{k:"r9",t:"9. เนื้อหาและการอธิบายข้อมูลด้านสุขภาพ (CLO8)",w:2,d:["วิธีนำเสนอไม่เหมาะกับลักษณะข้อมูล สับสน ไม่เข้าใจ อ่านให้ฟัง ข้อมูลส่วนใหญ่ไม่ถูกต้อง ลำดับไม่เหมาะสม ไม่ครบถ้วน","เลือกวิธีนำเสนอเหมาะกับลักษณะข้อมูล พอเข้าใจได้ ส่วนใหญ่ยังอ่านสไลด์หรือโน้ต ข้อมูลส่วนใหญ่ถูกต้อง ลำดับเหมาะสม ครบถ้วน","เลือกวิธีนำเสนอส่วนใหญ่เหมาะกับลักษณะข้อมูล เข้าใจ ข้อมูลถูกต้อง ลำดับเหมาะสม มีการวิเคราะห์","อธิบายจากความเข้าใจ เลือกวิธีนำเสนอเหมาะกับข้อมูล แปล/อ่านผลการวิเคราะห์ถูกต้อง มีการวิเคราะห์และให้ข้อเสนอแนะ"]},
+     {k:"r10",t:"10. ความเหมาะสมของภาษาที่ใช้ในการนำเสนอ (CLO9)",w:1,d:LV_LANG},
+     {k:"r11",t:"11. การใช้เทคโนโลยีและสารสนเทศในการนำเสนอ (CLO10)",w:0.5,d:LV_TECH}],
+ s2:[{k:"r7",t:"7. เนื้อหาและการอธิบายโครงการ (CLO8)",w:1,d:["นำเสนอเนื้อหาโครงการสับสน ไม่เข้าใจ อ่านให้ฟัง ข้อมูลส่วนใหญ่ไม่ถูกต้อง ลำดับไม่เหมาะสม ไม่ครบถ้วน","นำเสนอพอเข้าใจได้ ส่วนใหญ่ยังอ่านสไลด์หรือโน้ต ข้อมูลส่วนใหญ่ถูกต้อง ลำดับเหมาะสม ครบถ้วน","นำเสนอได้เข้าใจ ข้อมูลถูกต้อง ลำดับเหมาะสม ตอบข้อซักถามได้ตรงประเด็นเป็นส่วนใหญ่","อธิบายจากความเข้าใจ ข้อมูลถูกต้อง ลำดับเหมาะสม วิเคราะห์ความเป็นไปได้ของโครงการ ตอบข้อซักถามชัดเจน และให้ข้อเสนอแนะ"]},
+     {k:"r8",t:"8. ความเหมาะสมของภาษาที่ใช้ในการนำเสนอ (CLO8)",w:0.5,d:LV_LANG},
+     {k:"r9",t:"9. การใช้เทคโนโลยีและสารสนเทศในการนำเสนอ (CLO8)",w:0.5,d:LV_TECH}]};
+let PL=null,PLT=null;
+function tcalc(s,lv){let sc=0,mx=0;for(const it of RUB[s]){const v=+lv[it.k];if(!(v>=1&&v<=4))return null;sc+=v*it.w;mx+=4*it.w}const p=sc/mx;return{score:Math.round(sc*100)/100,max:mx,pct:Math.round(p*100),stars:Math.round(p*10)/2}}
+const stx=v=>"★".repeat(Math.floor(v))+(v%1?"½":"")+"☆".repeat(5-Math.ceil(v));
+async function loadPres(){clearTimeout(PLT);const s=$("psess").value,j=await api({op:"presentList",sess:s});PL=j;renderPres();schedLive()}
+function schedLive(){clearTimeout(PLT);if(PL&&PL.live&&PL.live.open)PLT=setTimeout(async()=>{if(document.hidden){schedLive();return}try{const j=await api({op:"presentList",sess:PL.sess});const was=PL;PL=j;if(!j.live||!j.live.open||!was.live||j.live.g!==was.live.g)renderPres();else renderLive()}catch(e){}schedLive()},5000)}
+function renderLive(){const L=PL.live,st=PL.stage||{},el=$("plive");
+  if(st.open&&st.sess!==PL.sess){el.innerHTML=`<div class="note">ตอนนี้เปิดรอบให้ดาวของอีกชุดอยู่ (กลุ่ม ${esc(st.g)}) เปลี่ยนชุดด้านบนเพื่อดู</div>`;return}
+  if(!L){el.innerHTML='<div class="note">ยังไม่ได้เปิดรอบให้ดาวในชุดนี้</div>';return}
+  const p=L.elig?Math.round(L.rated/L.elig*100):0;
+  el.innerHTML=`<div class="${L.open?"livebox":"st"}" style="text-align:left"><div class="row" style="justify-content:space-between"><span>${L.open?'<b class="big" style="color:var(--rose)">● กำลังให้ดาว</b>':"<b>รอบล่าสุด (ปิดแล้ว)</b>"} <b class="big">กลุ่ม ${esc(L.g)}</b></span><span><b class="big">${L.rated}/${L.elig}</b> <span class="note">คนให้ดาวแล้ว</span></span></div><div class="bar"><i style="width:${p}%"></i></div>`+
+  (L.open?'<div class="row"><button class="btn bad" type="button" id="pclose">ปิดรอบให้ดาว</button></div>':"")+
+  (L.missing.length?`<details><summary class="note">ยังไม่ให้ดาว ${L.missing.length} คน</summary><div class="note">${L.missing.map(m=>esc(m.name||m.sid)+" (กลุ่ม "+esc(m.group||"-")+")").join(" · ")}</div></details>`:"")+"</div>";
+  if($("pclose"))$("pclose").onclick=()=>presAct("close")}
+function cardSnap(){const o={};document.querySelectorAll("#pbox .pc").forEach(c=>{const lv={};c.querySelectorAll("select[data-k]").forEach(x=>lv[x.dataset.k]=x.value);o[c.dataset.g]={lv,note:c.querySelector(".pnote").value,dirty:c.dataset.dirty==="1"}});return o}
+function renderPres(){const snap=cardSnap();renderLive();$("prev").checked=!!PL.reveal;const s=PL.sess,R=RUB[s],st=PL.stage||{};
+  $("pbox").innerHTML=PL.list.map(x=>{const live=st.open&&st.sess===s&&String(st.g)===x.group,ts=x.ts,sn=snap[x.group],lv=sn&&sn.dirty?sn.lv:((ts&&ts.lv)||{}),note=sn&&sn.dirty?sn.note:(ts?ts.note:"");
+    return `<div class="pc${live?" live":""}" data-g="${esc(x.group)}"${sn&&sn.dirty?' data-dirty="1"':""}>
+    <div class="row" style="justify-content:space-between"><span><b>กลุ่ม ${esc(x.group)}</b> <span class="note">(${x.members} คน)</span> <span class="pill ${live?"go":x.presented?"done":"no"}">${live?"กำลังให้ดาว":x.presented?"นำเสนอแล้ว":"ยังไม่นำเสนอ"}</span>${ts?` <span class="pill done">ครู ${stx(ts.stars)} ${ts.stars}</span>`:""}</span>
+    <span class="row">${live?'<button class="btn bad" type="button" data-act="close">ปิดรอบ</button>':`<button class="btn" type="button" data-act="open">${x.presented?"เปิดรอบอีกครั้ง":"เปิดรอบให้ดาว"}</button>`}${x.presented&&!live?'<button class="btn alt" type="button" data-act="unlog" title="ใช้เมื่อเปิดผิดกลุ่ม">ยกเลิกสถานะนำเสนอ</button>':""}</span></div>
+    <div class="note">ดาวเพื่อน: ${x.n?`<b>${x.avg}</b>/5 (เฉลี่ยตัดปลาย · เฉลี่ยดิบ ${x.raw}) จาก ${x.n} คน · 1★ ${x.dist[0]} · 2★ ${x.dist[1]} · 3★ ${x.dist[2]} · 4★ ${x.dist[3]} · 5★ ${x.dist[4]}`:"ยังไม่มี"}</div>
+    <div class="rub">${R.map(it=>`<label class="note" style="display:grid;gap:2px">${esc(it.t)} · น้ำหนัก ${it.w}<select data-k="${it.k}"><option value="">— เลือกระดับ —</option>${it.d.map((d,i)=>`<option value="${i+1}"${String(lv[it.k])===String(i+1)?" selected":""}>${i+1} · ${esc(d)}</option>`).join("")}</select></label>`).join("")}</div>
+    <div class="row"><input class="pnote" placeholder="หมายเหตุครู (นิสิตไม่เห็น)" value="${esc(note)}" style="flex:1;min-width:160px;font:500 14px var(--fb);padding:7px 10px;border:2px solid var(--ink);border-radius:10px"><b class="pcalc"></b><button class="btn" type="button" data-act="grade">บันทึกคะแนน</button>${ts?'<button class="btn alt" type="button" data-act="clear">ล้าง</button>':""}</div>
+    ${x.comments.length?`<details><summary class="note">ความคิดเห็นจากเพื่อน ${x.comments.length} รายการ (นิสิตเห็นแบบไม่ระบุชื่อเมื่อประกาศผล)</summary><ul class="note">${x.comments.map(c=>`<li>${c.stars}★ ${esc(c.text)} <span style="opacity:.75">— ${esc(c.name||c.sid)} (กลุ่ม ${esc(c.from||"-")})</span></li>`).join("")}</ul></details>`:""}
+    </div>`}).join("");
+  document.querySelectorAll("#pbox .pc").forEach(calcCard)}
+function calcCard(c){const lv={};c.querySelectorAll("select[data-k]").forEach(x=>lv[x.dataset.k]=x.value);const r=tcalc(PL.sess,lv);c.querySelector(".pcalc").textContent=r?`${r.score}/${r.max} = ${r.pct}% → ${stx(r.stars)} ${r.stars}`:"เลือกระดับให้ครบทุกข้อ"}
+async function presAct(act,g,card){const s=PL.sess;
+  try{if(act==="open"){await api({op:"stageOpen",sess:s,group:g});msg("pmsg2","เปิดรอบให้ดาวกลุ่ม "+g+" แล้ว",1)}
+    else if(act==="close"){await api({op:"stageClose"});msg("pmsg2","ปิดรอบแล้ว",1)}
+    else if(act==="unlog"){if(!confirm("ยกเลิกสถานะ 'นำเสนอแล้ว' ของกลุ่ม "+g+" ? (ดาวที่เพื่อนให้ไว้ยังเก็บในชีต แต่จะไม่นับเป็นกลุ่มที่ต้องให้ดาว)"))return;await api({op:"stageUnlog",sess:s,group:g});msg("pmsg2","ยกเลิกแล้ว",1)}
+    else if(act==="grade"||act==="clear"){const lv={};card.querySelectorAll("select[data-k]").forEach(x=>lv[x.dataset.k]=x.value);
+      if(act==="grade"&&!tcalc(s,lv)){msg("pmsg2","เลือกระดับให้ครบทุกข้อของกลุ่ม "+g,0);return}
+      if(act==="clear"&&!confirm("ล้างคะแนน rubric ของกลุ่ม "+g+" ?"))return;
+      const j=await api(act==="clear"?{op:"presentGrade",sess:s,group:g,clear:true}:{op:"presentGrade",sess:s,group:g,lv,note:card.querySelector(".pnote").value});
+      const it=PL.list.find(x=>x.group===g);if(it)it.ts=j.score?Object.assign({},j.score,{note:card.querySelector(".pnote").value}):null;delete card.dataset.dirty;
+      msg("pmsg2",act==="clear"?"ล้างคะแนนกลุ่ม "+g+" แล้ว":`บันทึกกลุ่ม ${g}: ${j.score.stars} ดาว (${j.score.pct}%)`,1);renderPres();return}
+    await loadPres()}catch(e){msg("pmsg2","ทำไม่สำเร็จ ลองอีกครั้ง",0)}}
+$("pbox").addEventListener("change",e=>{const c=e.target.closest(".pc");if(!c)return;c.dataset.dirty="1";calcCard(c)});
+$("pbox").addEventListener("input",e=>{const c=e.target.closest(".pc");if(c&&e.target.classList.contains("pnote"))c.dataset.dirty="1"});
+$("pbox").addEventListener("click",e=>{const b=e.target.closest("button[data-act]");if(!b)return;const c=b.closest(".pc");presAct(b.dataset.act,c.dataset.g,c)});
+$("psess").onchange=()=>{$("pbox").innerHTML="";loadPres().catch(()=>msg("pmsg2","โหลดไม่ได้",0))};
+$("pref").onclick=()=>loadPres().catch(()=>msg("pmsg2","โหลดไม่ได้",0));
+$("prev").onchange=async()=>{try{await api({op:"presentReveal",sess:PL.sess,on:$("prev").checked});msg("pmsg2",$("prev").checked?"ประกาศผลแล้ว นิสิตเห็นดาวครูและความคิดเห็น":"ซ่อนผลแล้ว",1)}catch(e){msg("pmsg2","บันทึกไม่ได้",0);$("prev").checked=!$("prev").checked}};
+$("pcsv").onclick=async()=>{try{const q=v=>'"'+String(v==null?"":v).replace(/"/g,'""')+'"',lines=[["ชุด","กลุ่ม","จำนวนสมาชิก","นำเสนอแล้ว","ดาวเพื่อน (เฉลี่ยตัดปลาย)","ดาวเพื่อน (เฉลี่ยดิบ)","จำนวนผู้ให้ดาว","ระดับ rubric","คะแนน","เต็ม","ร้อยละ","ดาวครู (0–5)","หมายเหตุครู"].map(q).join(",")];
+  for(const s of ["s1","s2"]){const j=await api({op:"presentList",sess:s});j.list.forEach(x=>{const t=x.ts||{};lines.push([j.title,x.group,x.members,x.presented?"Y":"",x.avg==null?"":x.avg,x.raw==null?"":x.raw,x.n,t.lv?RUB[s].map(it=>it.k+"="+(t.lv[it.k]||"")).join(" "):"",t.score==null?"":t.score,t.max||"",t.pct==null?"":t.pct,t.stars==null?"":t.stars,t.note||""].map(q).join(","))})}
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["﻿"+lines.join("\n")],{type:"text/csv;charset=utf-8"}));a.download="present-scores.csv";document.body.appendChild(a);a.click();a.remove()}catch(e){msg("pmsg2","ส่งออกไม่ได้",0)}};
 function confirmBox(text,fn){const c=$("cfm");c.hidden=false;c.innerHTML=esc(text)+' <button class="btn bad" id="cy">ยืนยัน</button> <button class="btn alt" id="cn">ยกเลิก</button>';$("cy").onclick=()=>{c.hidden=true;fn()};$("cn").onclick=()=>{c.hidden=true}}
 $("purge").onclick=()=>confirmBox("ลบแถวที่ไม่มีรหัสนิสิต (ข้อมูลทดสอบ) ถาวร",async()=>{try{const j=await api({op:"purgeNoSid"});msg("pmsg","ลบแล้ว "+j.removed+" แถว",1);load()}catch(e){msg("pmsg","ลบไม่ได้",0)}});
 $("season").onclick=()=>confirmBox("ล้างกระดานอันดับสำหรับทุกคน ข้อมูลรอบเก่าจะไม่แสดงอีก",async()=>{try{const r=await fetch(SHEET_URL,{method:"POST",redirect:"follow",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action:"season",key:KEY})});const j=await r.json();if(!j.ok)throw 0;msg("smsg","เริ่มรอบใหม่แล้ว",1);load()}catch(e){msg("smsg","ทำไม่ได้",0)}});
