@@ -56,7 +56,7 @@ textarea{font:500 15px var(--fb);padding:8px 10px;border:2px solid var(--line);b
   <div class="tag">10130364 การพยาบาลชุมชน 2</div>
   <h1>แผนที่เส้นทางพยาบาลชุมชน</h1>
   <p class="note">กรอกรหัสนิสิต แล้วตุ๊กตาจะเดินไปยังป้ายที่คุณอยู่ แตะที่ป้ายหมายเลขบนแผนที่เพื่อดูว่าภารกิจนั้นต้องทำอะไร</p>
-  <div class="row"><a class="btn" href="game.html">เล่นเกมบทที่ 1 ▶</a><a class="btn alt" href="leaderboard.html">กระดานอันดับ</a></div>
+  <div class="row"><a class="btn" href="game.html">เล่นเกมบทที่ 1 ▶</a><a class="btn alt" href="leaderboard.html">กระดานอันดับ</a><a class="btn alt" id="peerBtn" href="#" target="_blank" rel="noopener" hidden>เพื่อนประเมินเพื่อน</a></div>
 </header>
 
 <section class="card" id="login">
@@ -170,6 +170,8 @@ function walk(){const cur=current();if(cur<0||!ME)return;const p=routePath();let
     MP={x:pt.x,y:pt.y-Math.abs(Math.sin(k*cur*9))*5,off:to*Math.pow(Math.max(0,(k-.7)/.3),2),ci:cur};placeM();if(k<1)RT=requestAnimationFrame(step);else{MP={x:n.x,y:n.y,off:to,ci:cur};placeM()}};
   RT=requestAnimationFrame(step)}
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeM()});
+const PEER_URL="https://script.google.com/macros/s/AKfycbycEwRnDvbAC5ld-JAa4rkhfQWqzshBf2uza_faiLtFwiu8NSAETM7yMMO3H-LaZcbD/exec"; // ลิงก์ระบบเพื่อนประเมินเพื่อน
+function peerLink(){const b=$("peerBtn");if(!b)return;if(!PEER_URL||PEER_URL.indexOf("/exec")<0){b.hidden=true;return}b.href=PEER_URL+(ME&&ME.sid?"?sid="+encodeURIComponent(ME.sid):"");b.hidden=false}
 const COLLECT_URL="https://script.google.com/macros/s/AKfycbwNZg3y8o0rIvcGZSSa0n740O2jtiEFUjOmJajwwtEa4UzN_tjbrW-98kxp1DveSU7-/exec"; // ใส่ลิงก์แอปเก็บข้อมูลครัวเรือนที่นี่
 const DOC_URL="https://docs.google.com/document/d/1iMagGM2b1ksSVGMOZ1fp4rzfe4h4dCj8NCPyw28kRYA/edit?tab=t.0";
 const GT={1:["กายภาพ","ph1–ph5"],2:["ชีวกายภาพ","bio1–bio3"],3:["สังคม","so1–so3"],4:["จิตวิทยา","ps1–ps4"],5:["พฤติกรรม ก (ครัวเรือน)","bh1–bh3"],6:["พฤติกรรม ข (อายุ ≥15 ปี)","bh4–bh6"],7:["บริการ","sv1–sv2"]};
@@ -283,7 +285,7 @@ async function doLogin(raw){const sid=(raw||"").replace(/[^0-9A-Za-z]/g,""),m=$(
     if(!j.ok)throw new Error(j.error||"fail");
     const s=j.saved||{};ME={sid,name:j.name||"",group:j.group||"",gr:j.groups||null,att:j.att||null,hh:j.hh||null,lv:Math.min(4,s.lv||0),st:(s.stars||[]).reduce((a,b)=>a+(b||0),0),m:j.missions||{},gw:j.gw||null,duel:j.duel||null,run:j.run||null,pr:j.pr||{}};STGK="";STG={open:false};
     try{sessionStorage.setItem("cn-sid",sid);localStorage.setItem("chn1-sid",sid)}catch(x){}
-    $("login").hidden=true;grpDraw();const cur=current();sel=cur<0?0:cur;draw();pick(sel,true);part();walk();stagePoll(false);
+    $("login").hidden=true;grpDraw();peerLink();const cur=current();sel=cur<0?0:cur;draw();pick(sel,true);part();walk();stagePoll(false);
   }catch(x){m.textContent=x.message==="not_in_roster"?"ไม่พบรหัสนิสิตนี้ในรายชื่อรายวิชา ตรวจรหัสอีกครั้งหรือแจ้งอาจารย์":"เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง";m.hidden=false}}
 $("lf").onsubmit=e=>{e.preventDefault();doLogin($("sid").value)};
 $("mback").onclick=closeM;
