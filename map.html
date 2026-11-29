@@ -43,6 +43,14 @@ table{width:100%;border-collapse:collapse;font-size:14.5px}td{padding:5px 4px;bo
 @media (prefers-reduced-motion:no-preference){.mas{animation:bob 1.1s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}}
 :focus-visible{outline:3px solid var(--sea);outline-offset:2px}[hidden]{display:none!important}
 @media (prefers-reduced-motion:no-preference){.pulse{animation:pl 1.8s ease-out infinite;transform-box:fill-box;transform-origin:center}@keyframes pl{from{transform:scale(1);opacity:.7}to{transform:scale(1.9);opacity:0}}}
+.msg.ok{color:var(--leaf)}
+.stage{border-color:var(--sun);box-shadow:0 5px 0 var(--sun);background:linear-gradient(var(--surface),var(--surface)) padding-box}
+.stage h2{font-size:24px}
+.sbtns{display:flex;gap:2px;justify-content:center}.sbtns button{font-size:42px;line-height:1;background:none;border:none;cursor:pointer;color:#cfc6ad;padding:2px 4px;min-width:48px;min-height:48px}.sbtns button.on{color:var(--sun);text-shadow:0 2px 0 var(--line)}
+.sbtns button:focus-visible{outline:3px solid var(--sea);border-radius:10px}
+textarea{font:500 15px var(--fb);padding:8px 10px;border:2px solid var(--line);border-radius:12px;background:#fff;color:#23323b;width:100%;resize:vertical}
+.st5{position:relative;display:inline-block;color:#cfc6ad;letter-spacing:1px;white-space:nowrap;line-height:1}.st5::before{content:"\2605\2605\2605\2605\2605"}.st5::after{content:"\2605\2605\2605\2605\2605";position:absolute;left:0;top:0;width:var(--p);overflow:hidden;color:var(--sun)}
+.pvt td{vertical-align:middle;font-size:14px}.pvt ul{margin:4px 0 0;padding-left:20px}
 </style></head><body><div class="wrap">
 <header style="display:grid;gap:8px">
   <div class="tag">10130364 การพยาบาลชุมชน 2</div>
@@ -55,6 +63,12 @@ table{width:100%;border-collapse:collapse;font-size:14.5px}td{padding:5px 4px;bo
   <form class="row" id="lf"><label class="note" for="sid">รหัสนิสิต</label><input id="sid" inputmode="numeric" maxlength="20" autocomplete="off" placeholder="เช่น 66010xxx"><button class="btn" type="submit">ดูความคืบหน้าของฉัน</button></form>
   <div class="msg err" id="lmsg" hidden></div>
   <div class="note">ไม่กรอกรหัสก็ดูแผนที่รวมได้ ระบบใช้รหัสนิสิตเพื่อแสดงความคืบหน้าและคะแนนมีส่วนร่วมของคุณเท่านั้น คนอื่นไม่เห็น</div>
+</section>
+
+<section class="card stage" id="stage" hidden aria-live="polite">
+  <div class="tag" id="stg-t"></div>
+  <h2 id="stg-h"></h2>
+  <div id="stg-b" style="display:grid;gap:10px"></div>
 </section>
 
 <section class="card" id="grp" hidden>
@@ -95,8 +109,9 @@ const N=[
  {c:2,t:"เก็บข้อมูลครัวเรือน",w:"ทีม",m:"ch2-collect",d:"กลุ่มลงพื้นที่เก็บข้อมูลครัวเรือน ระบบนับจำนวนหลังจากแอปเก็บข้อมูลให้อัตโนมัติ โควตา 3 หลังต่อคน กลุ่มที่เก็บเกินโควตาได้โบนัส"},
  {c:2,t:"ศึกวินิจฉัย วิ่งหนีแมลง",w:"เดี่ยว",m:"ch2-diag",href:"diagrun.html",d:"พามาสคอตวิ่งหนียุง แมลงสาบ หนู เก็บจุดข้อวินิจฉัยให้ครบ 4 ข้อ คนถึงเป้าหมายก่อนและถูกครบได้โบนัสแต้มเกมกับมงกุฎ"},
  {c:2,t:"ศึกประชาคม จัดลำดับปัญหา",w:"เดี่ยว",m:"ch2-rank",href:"rank.html",d:"ให้คะแนนปัญหาตามเกณฑ์ 4 ข้อ (ขนาด ความรุนแรง ความยากง่าย ความตระหนักของชุมชน) รวมด้วยวิธีบวกและคูณ แล้วจัดอันดับว่าปัญหาไหนควรแก้ก่อน ผ่านด่านทีละรอบ"},
- {c:2,t:"วิเคราะห์และนำเสนอข้อมูล",w:"ทีม",d:"นำข้อมูลที่เก็บมาใส่ Dummy table วิเคราะห์ แล้วนำเสนอข้อมูลชุมชนของกลุ่ม ครูเป็นผู้ให้คะแนน",teacher:1},
+ {c:2,t:"นำเสนอผลการสำรวจชุมชน",w:"ทีม",m:"ch2-present",present:"s1",teacher:1,d:"แต่ละกลุ่มนำเสนอข้อมูลชุมชนที่วิเคราะห์จาก Dummy table ระหว่างที่กลุ่มอื่นนำเสนอ การ์ด \"ให้ดาวเพื่อน\" จะขึ้นด้านบนแผนที่ ให้ดาว 1–5 ทุกกลุ่ม (ไม่รวมกลุ่มตัวเอง) การให้ดาวนับเป็นการเช็กชื่อและคะแนนมีส่วนร่วม ครูให้คะแนนตามเกณฑ์ใบงานที่ 1 แล้วประกาศเป็นดาว 0–5"},
  {c:3,t:"ศึกปาข้ามรั้ว เขียนโครงการ",w:"เดี่ยว",m:"ch3-duel",href:"duel.html",d:"ตอบโจทย์การเขียนโครงการ ทั้งวัตถุประสงค์ ตัวชี้วัด และการประเมินผล ตอบถูกจึงได้สิทธิ์ปาลูกบอลข้ามรั้วใส่ยุงลาย ดาวคิดจากข้อที่ตอบถูก แต้มเกมสะสมนับ 3 รอบแรกและรวมเข้าคะแนนทีม"},
+ {c:3,t:"นำเสนอโครงการ",w:"ทีม",m:"ch3-present",present:"s2",teacher:1,d:"แต่ละกลุ่มนำเสนอโครงการแก้ไขปัญหาสุขภาพชุมชน ให้ดาวเพื่อน 1–5 ทุกกลุ่มผ่านการ์ดด้านบนแผนที่ระหว่างการนำเสนอ (นับเป็นการเช็กชื่อและคะแนนมีส่วนร่วม) ครูให้คะแนนตามเกณฑ์ใบงานที่ 2 แล้วประกาศเป็นดาว 0–5"},
  {c:4,t:"แคสตรีท แยกประเภทการประเมิน",w:"เดี่ยว",m:"ch4-type",href:"ch4.html",d:"เกมวิ่ง 3D กับน้องแค อ่านป้ายคำถามแล้ววิ่งชนป้ายคำตอบ: ประเภทการประเมิน 5M และ Stay/Start/Stop เล่นจบ 1 รอบได้ดาวทั้ง 2 ป้ายของบทนี้ แต้มเกมรอบแรกรวมเข้าคะแนนทีม"},
  {c:4,t:"แคสตรีท คำนวณค่าประสิทธิผล",w:"เดี่ยว",m:"ch4-calc",href:"ch4.html",d:"ช่วงท้ายของเกมแคสตรีท 3D คำนวณร้อยละที่ทำได้ ค่าประสิทธิผล และความคุ้มค่า แล้ววิ่งชนคำตอบที่ถูก (เล่นรอบเดียวกับป้ายก่อนหน้า)"},
  {c:5,t:"วิเคราะห์การใช้ยา",w:"เดี่ยว",d:"วิเคราะห์สถานการณ์การใช้ยาไม่สมเหตุผลในชุมชน"},
@@ -110,7 +125,8 @@ function h(tag,a,p){const e=document.createElementNS(NS,tag);for(const k in a)e.
 function stateOf(n){
   if(n.c===1&&ME&&ME.lv>=4)return"done";
   if(n.m==="ch2-collect"&&ME&&ME.hh&&ME.hh.met)return"done";
-  if(n.m&&ME&&ME.m[n.m])return"done";
+  if(n.present){const p=ME&&ME.pr&&ME.pr[n.present];if(p&&p.need&&p.rated>=p.need)return"done"}
+  else if(n.m&&ME&&ME.m[n.m])return"done";
   return OPEN[n.c]?"live":"lock"}
 function current(){const i=N.findIndex(n=>stateOf(n)==="live");return i<0?-1:i}
 function draw(){
@@ -166,7 +182,7 @@ function pick(i,quiet){sel=i;draw();const n=N[i],s=stateOf(n),el=$("detail");el.
   const add=(tag,txt,cls)=>{const e=document.createElement(tag);if(cls)e.className=cls;e.textContent=txt;el.appendChild(e);return e};
   add("div",`ป้ายที่ ${i+1} จาก ${N.length} · ${CHS[n.c]}`,"tag");add("h3",n.t);
   const ch=document.createElement("div");ch.className="chips";
-  [[n.w,n.w==="ทีม"?"chip team":"chip"],[s==="done"?"ผ่านแล้ว":s==="live"?"เปิดแล้ว":"ยังไม่เปิด","chip "+s],[n.teacher?"ครูให้คะแนน":"ตรวจอัตโนมัติ","chip"]].forEach(c=>{const x=document.createElement("span");x.className=c[1];x.textContent=c[0];ch.appendChild(x)});
+  [[n.w,n.w==="ทีม"?"chip team":"chip"],[s==="done"?"ผ่านแล้ว":s==="live"?"เปิดแล้ว":"ยังไม่เปิด","chip "+s],[n.present?"ครู + เพื่อนให้ดาว":n.teacher?"ครูให้คะแนน":"ตรวจอัตโนมัติ","chip"]].forEach(c=>{const x=document.createElement("span");x.className=c[1];x.textContent=c[0];ch.appendChild(x)});
   el.appendChild(ch);add("p",n.d,"note");
   if(n.game){if(ME)add("p",`ด่านที่ผ่าน ${ME.lv}/4 · ดาว ${ME.st}/12`,"note");const w=document.createElement("div"),a=document.createElement("a");a.className="btn";a.href="game.html";a.textContent="เข้าเกม";w.appendChild(a);el.appendChild(w)}
   else if(n.m==="ch2-dummy"){
@@ -180,6 +196,9 @@ function pick(i,quiet){sel=i;draw();const n=N[i],s=stateOf(n),el=$("detail");el.
     if(s!=="lock"&&!(w&&w.stars>=0)){const f=document.createElement("div");f.innerHTML='<button class="btn" type="button" id="lkbtn">กลุ่มทำเสร็จแล้ว แจ้งอาจารย์ตรวจ</button><p class="note" id="lkmsg" hidden></p>';el.appendChild(f);$("lkbtn").onclick=sendLink}
   }
   else if(n.m==="ch2-collect"&&ME&&ME.hh){const h=ME.hh;add("p",`กลุ่มของคุณเก็บได้ ${h.count} หลัง จากโควตา ${h.quota} หลัง (${h.members} คน × 3)`+(h.bonus?` · เกินโควตา ได้โบนัส +${h.bonus}`:h.met?" · ครบโควตาแล้ว":""),"note");if(COLLECT_URL){const w=document.createElement("div"),a=document.createElement("a");a.className="btn";a.href=COLLECT_URL;a.target="_blank";a.rel="noopener";a.textContent="เปิดแอปเก็บข้อมูลครัวเรือน";w.appendChild(a);el.appendChild(w)}add("p","จำนวนหลังอัปเดตภายในประมาณ 1 นาทีหลังบันทึก แล้วเปิดหน้านี้ใหม่","note")}
+  else if(n.present){if(!ME)return;const p=(ME.pr&&ME.pr[n.present])||{rated:0,need:0};
+    add("p",p.need?`คุณให้ดาวเพื่อนแล้ว ${p.rated}/${p.need} กลุ่ม`+(p.rated>=p.need?" ครบแล้ว ✓":" · ให้ครบทุกกลุ่มจึงได้คะแนนป้ายนี้เต็ม"):"ยังไม่มีกลุ่มอื่นนำเสนอ เมื่อครูเปิดรอบ การ์ดให้ดาวจะขึ้นด้านบนของหน้า","note");
+    const box=document.createElement("div");box.className="note";box.textContent="กำลังโหลดผลดาว…";el.appendChild(box);pvLoad(n.present,box)}
   else if(n.href&&(s==="live"||s==="done")){const q=ME&&ME.m[n.m];if(q)add("p",`ดาวที่ดีที่สุด ${"★".repeat(q.best)}${"☆".repeat(3-q.best)} · ส่งแล้ว ${q.attempts} ครั้ง`,"note");if(n.m==="ch3-duel"&&ME&&ME.duel)add("p",`แต้มเกมสะสม ${ME.duel.total} แต้ม · นับแล้ว ${Math.min(ME.duel.counted,ME.duel.max)}/${ME.duel.max} รอบ (รวมเข้าคะแนนทีม)`,"note");if((n.m==="ch4-type"||n.m==="ch4-calc")&&ME&&ME.run&&ME.run.plays)add("p",`แต้มเกมแคสตรีท ${ME.run.pts} แต้ม (นับรอบแรก รวมเข้าคะแนนทีม) · เล่นแล้ว ${ME.run.plays} รอบ`,"note");const w=document.createElement("div"),a=document.createElement("a");a.className="btn";a.href=n.href;a.textContent=q?"ทำอีกครั้ง":"เริ่มภารกิจ";w.appendChild(a);el.appendChild(w)}
   else if(s==="live")add("p","ครูเปิดป้ายนี้แล้ว ทำภารกิจตามที่ครูบอกในชั่วโมงเรียน","note");
 }
@@ -206,23 +225,65 @@ async function joinGroup(k,auto){if(GBUSY)return;const m=$("gmsg");m.hidden=fals
   catch(x){m.className="msg err";m.textContent=gerr(x);m.hidden=false;gset(false);await refreshGroups()}}
 async function refreshGroups(){if(!ME||GBUSY)return;try{const j=await postJ({action:"groups",sid:ME.sid});if(j.ok){ME.gr=j.groups;if(j.group!==ME.group){ME.group=j.group;pick(sel,true);part()}grpDraw()}}catch(e){}}
 (function gtick(){setTimeout(()=>{if(ME&&!document.hidden&&!(ME.gr&&ME.gr.lock))refreshGroups();gtick()},12000+Math.random()*5000)})();
+function prf(s){const p=ME&&ME.pr&&ME.pr[s];return p&&p.need?Math.min(1,p.rated/p.need):0}
+function nodeVal(n){return n.present?prf(n.present):n.m==="ch2-collect"?(ME.hh&&ME.hh.met?1:0):(n.m&&ME.m[n.m])?1:0}
 function part(){
   if(!ME){$("part").hidden=true;return}
   $("part").hidden=false;let tot=0;const rows=[];
   for(let c=1;c<=5;c++){let v=null,x="";if(c===1){v=Math.min(1,ME.lv/4)}
-    else if(N.some(n=>n.c===c&&n.m)){const tot=N.filter(n=>n.c===c).length,k=N.filter(n=>n.c===c&&n.m&&(n.m==="ch2-collect"?(ME.hh&&ME.hh.met):ME.m[n.m])).length;v=k/tot;x=` (${k}/${tot} ภารกิจ)`}
+    else if(N.some(n=>n.c===c&&n.m)){const ns=N.filter(n=>n.c===c),k=ns.reduce((a,n)=>a+nodeVal(n),0);v=k/ns.length;x=` (${+k.toFixed(2)}/${ns.length} ภารกิจ)`}
     if(v!=null)tot+=v;
     rows.push(`<tr><td>${CHS[c]}</td><td class="n">${v==null?'<span class="note">รอระบบ</span>':v.toFixed(2)+" / 1"+x}</td></tr>`)}
   const bn=(ME.hh&&ME.hh.bonus)||0;if(bn)rows.push(`<tr><td>โบนัสเก็บข้อมูลเกินโควตา</td><td class="n">+${bn}</td></tr>`);
   tot=Math.min(5,tot+bn);
   $("pt").innerHTML=rows.join("");$("ptot").textContent=tot.toFixed(2)+" / 5";$("pbar").style.width=(tot/5*100)+"%"}
+// ---- เวทีนำเสนอ: การ์ดให้ดาวเพื่อน (ครูเปิดรอบทีละกลุ่มในหน้าครู) ----
+let STG={open:false},STGK="",SELST=0,STXT="",STDONE=false,PV={t:0,v:null},STBUSY=false;
+const escH=t=>String(t==null?"":t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const stg5=v=>{const p=Math.max(0,Math.min(5,+v||0));return `<span class="st5" style="--p:${p/5*100}%" role="img" aria-label="${p} จาก 5 ดาว"></span>`};
+async function stagePoll(wantPr){if(!ME||STBUSY)return;STBUSY=true;
+  try{const j=await postJ({action:"stage",sid:ME.sid,known:STGK,pr:wantPr?1:0});if(!j||!j.ok)return;
+    if(j.pr){ME.pr=j.pr;part();draw()}
+    const st=j.stage||{open:false};
+    if(st.open&&Object.prototype.hasOwnProperty.call(j,"mine")){STGK=String(st.round);SELST=j.mine?j.mine.stars:0;STXT=j.mine?j.mine.text:"";STDONE=!!j.mine}
+    const changed=STG.open!==st.open||String(STG.round)!==String(st.round);STG=st;
+    if(changed){PV.t=0;stageDraw();if(!wantPr){STBUSY=false;return stagePoll(true)}}
+  }catch(e){}finally{STBUSY=false}}
+function stageDraw(){const el=$("stage");if(!ME||!STG.open){el.hidden=true;return}
+  el.hidden=false;$("stg-t").textContent=STG.title+" · ให้ดาวเพื่อน";$("stg-h").textContent="กลุ่ม "+STG.g+" กำลังนำเสนอ";
+  const b=$("stg-b");
+  if(ME.group&&String(ME.group)===String(STG.g)){b.innerHTML='<p class="note">กลุ่มของคุณกำลังนำเสนอ เพื่อนกลุ่มอื่นกำลังให้ดาว ขอให้นำเสนอได้ดี</p>';return}
+  b.innerHTML=`<p class="note">ฟังให้จบแล้วให้ดาว 1–5 ดาว แก้ได้จนกว่าครูปิดรอบ · การให้ดาวนับเป็นการเช็กชื่อและคะแนนมีส่วนร่วม</p>
+  <div class="sbtns" role="radiogroup" aria-label="ให้ดาว 1 ถึง 5">${[1,2,3,4,5].map(k=>`<button type="button" role="radio" aria-checked="${k===SELST}" aria-label="${k} ดาว" data-k="${k}" class="${k<=SELST?"on":""}">★</button>`).join("")}</div>
+  <label class="note" for="stx">คำชมหรือข้อเสนอแนะถึงกลุ่มนี้ (ไม่บังคับ) กลุ่มจะเห็นโดยไม่ระบุชื่อเมื่อครูประกาศผล</label><textarea id="stx" rows="2" maxlength="150"></textarea>
+  <div class="row"><button class="btn" type="button" id="stgo">${STDONE?"แก้ดาว":"ส่งดาว"}</button><span class="msg" id="stmsg"></span></div>`;
+  $("stx").value=STXT||"";
+  b.querySelectorAll(".sbtns button").forEach(x=>x.onclick=()=>{SELST=+x.dataset.k;b.querySelectorAll(".sbtns button").forEach(y=>{y.classList.toggle("on",+y.dataset.k<=SELST);y.setAttribute("aria-checked",String(+y.dataset.k===SELST))})});
+  $("stgo").onclick=sendStar;
+  if(STDONE){$("stmsg").className="msg ok";$("stmsg").textContent=`ให้แล้ว ${SELST} ดาว ✓`}}
+async function sendStar(){const m=$("stmsg"),bt=$("stgo");if(!SELST){m.className="msg err";m.textContent="แตะเลือกจำนวนดาวก่อน";return}
+  bt.disabled=true;m.className="msg";m.textContent="กำลังส่ง…";
+  try{const j=await postJ({action:"peerRate",sid:ME.sid,round:STG.round,stars:SELST,text:$("stx").value});
+    if(!j.ok)throw new Error(j.error||"fail");
+    STDONE=true;STXT=$("stx").value;bt.textContent="แก้ดาว";m.className="msg ok";m.textContent=`ส่งแล้ว ${SELST} ดาว ✓`+(j.per?` · เช็กชื่อคาบ${j.per}แล้ว`:"");
+    if(ME.att&&j.per){const k=j.per==="เช้า"?"am":"pm";if(ME.att.today[k]!=="มา"){ME.att.today[k]="มา";ME.att.present++;grpDraw()}}
+    PV.t=0;stagePoll(true)}
+  catch(x){const e=x.message;m.className="msg err";m.textContent=e==="closed"?"ครูปิดรอบนี้แล้ว":e==="own_group"?"ให้ดาวกลุ่มตัวเองไม่ได้":"ส่งไม่สำเร็จ กดส่งอีกครั้ง";if(e==="closed")stagePoll(false)}
+  bt.disabled=false}
+async function pvLoad(s,box){try{let v=PV.v;if(!v||Date.now()-PV.t>20000){const j=await postJ({action:"presentView",sid:ME.sid});if(!j.ok)throw 0;v=j.view;PV={v,t:Date.now()}}
+  const x=v[s];if(!x||!x.groups.length){box.textContent="ยังไม่มีกลุ่มนำเสนอ";return}
+  box.className="pvt";box.innerHTML=`<table><tr><td><b>กลุ่ม</b></td><td><b>ดาวเพื่อน</b></td><td><b>ดาวครู</b></td><td><b>ฉันให้</b></td></tr>`+x.groups.map(r=>`<tr><td>กลุ่ม ${escH(r.g)}${r.own?" (เรา)":""}</td><td>${r.live?'<span class="note">กำลังให้ดาว</span>':r.avg==null?"–":stg5(r.avg)+` ${(+r.avg).toFixed(1)} <span class="note">(${r.n} คน)</span>`}</td><td>${r.t==null?'<span class="note">รอครูประกาศ</span>':stg5(r.t)+" "+r.t}</td><td>${r.own?"–":r.mine?r.mine+" ★":'<span class="note">ยังไม่ได้ให้</span>'}</td></tr>`).join("")+"</table>"+
+    (x.comments.length?`<p class="note" style="margin-top:8px"><b>ความคิดเห็นจากเพื่อนถึงกลุ่มเรา (${x.comments.length})</b></p><ul class="note">${x.comments.map(c=>"<li>"+escH(c)+"</li>").join("")}</ul>`:"")}
+  catch(e){box.textContent="โหลดผลดาวไม่ได้ ลองเปิดป้ายนี้ใหม่"}}
+(function stick(){setTimeout(()=>{if(ME&&!document.hidden)stagePoll(false);stick()},(STG.open?7000:15000)+Math.random()*4000)})();
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&ME)stagePoll(false)});
 async function loadOpen(){try{const r=await fetch(SHEET_URL,{redirect:"follow"}),j=await r.json();if(j&&j.ok&&j.open){OPEN=j.open}}catch(e){}}
 async function doLogin(raw){const sid=(raw||"").replace(/[^0-9A-Za-z]/g,""),m=$("lmsg");m.hidden=true;if(sid.length<5){m.textContent="กรุณากรอกรหัสนิสิต";m.hidden=false;return}
   try{const j=await postJ({action:"login",sid});
     if(!j.ok)throw new Error(j.error||"fail");
-    const s=j.saved||{};ME={sid,name:j.name||"",group:j.group||"",gr:j.groups||null,att:j.att||null,hh:j.hh||null,lv:Math.min(4,s.lv||0),st:(s.stars||[]).reduce((a,b)=>a+(b||0),0),m:j.missions||{},gw:j.gw||null,duel:j.duel||null,run:j.run||null};
+    const s=j.saved||{};ME={sid,name:j.name||"",group:j.group||"",gr:j.groups||null,att:j.att||null,hh:j.hh||null,lv:Math.min(4,s.lv||0),st:(s.stars||[]).reduce((a,b)=>a+(b||0),0),m:j.missions||{},gw:j.gw||null,duel:j.duel||null,run:j.run||null,pr:j.pr||{}};STGK="";STG={open:false};
     try{sessionStorage.setItem("cn-sid",sid);localStorage.setItem("chn1-sid",sid)}catch(x){}
-    $("login").hidden=true;grpDraw();const cur=current();sel=cur<0?0:cur;draw();pick(sel,true);part();walk();
+    $("login").hidden=true;grpDraw();const cur=current();sel=cur<0?0:cur;draw();pick(sel,true);part();walk();stagePoll(false);
   }catch(x){m.textContent=x.message==="not_in_roster"?"ไม่พบรหัสนิสิตนี้ในรายชื่อรายวิชา ตรวจรหัสอีกครั้งหรือแจ้งอาจารย์":"เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง";m.hidden=false}}
 $("lf").onsubmit=e=>{e.preventDefault();doLogin($("sid").value)};
 $("mback").onclick=closeM;
