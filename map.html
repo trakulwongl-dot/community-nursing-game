@@ -46,6 +46,7 @@ table{width:100%;border-collapse:collapse;font-size:14.5px}td{padding:5px 4px;bo
 .msg.ok{color:var(--leaf)}
 .stage{border-color:var(--sun);box-shadow:0 5px 0 var(--sun);background:linear-gradient(var(--surface),var(--surface)) padding-box}
 .stage h2{font-size:24px}
+.stage{position:sticky;top:8px;z-index:40;max-height:70vh;overflow:auto}.stage.mini{padding:10px 14px;gap:4px}.stage.mini h2{font-size:18px}.stage.flash{animation:stgf 1s ease-out 2}@keyframes stgf{0%{outline:4px solid var(--sun);outline-offset:0}100%{outline:4px solid transparent;outline-offset:10px}}@media (prefers-reduced-motion:reduce){.stage.flash{animation:none}}
 .sbtns{display:flex;gap:2px;justify-content:center}.sbtns button{font-size:42px;line-height:1;background:none;border:none;cursor:pointer;color:#cfc6ad;padding:2px 4px;min-width:48px;min-height:48px}.sbtns button.on{color:var(--sun);text-shadow:0 2px 0 var(--line)}
 .sbtns button:focus-visible{outline:3px solid var(--sea);border-radius:10px}
 textarea{font:500 15px var(--fb);padding:8px 10px;border:2px solid var(--line);border-radius:12px;background:#fff;color:#23323b;width:100%;resize:vertical}
@@ -240,7 +241,7 @@ function part(){
   tot=Math.min(5,tot+bn);
   $("pt").innerHTML=rows.join("");$("ptot").textContent=tot.toFixed(2)+" / 5";$("pbar").style.width=(tot/5*100)+"%"}
 // ---- เวทีนำเสนอ: การ์ดให้ดาวเพื่อน (ครูเปิดรอบทีละกลุ่มในหน้าครู) ----
-let STG={open:false},STGK="",SELST=0,STXT="",STDONE=false,PV={t:0,v:null},STBUSY=false;
+let STG={open:false},STGK="",SELST=0,STXT="",STDONE=false,STEDIT=false,PV={t:0,v:null},STBUSY=false;
 const escH=t=>String(t==null?"":t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const stg5=v=>{const p=Math.max(0,Math.min(5,+v||0));return `<span class="st5" style="--p:${p/5*100}%" role="img" aria-label="${p} จาก 5 ดาว"></span>`};
 async function stagePoll(wantPr){if(!ME||STBUSY)return;STBUSY=true;
@@ -249,12 +250,13 @@ async function stagePoll(wantPr){if(!ME||STBUSY)return;STBUSY=true;
     const st=j.stage||{open:false};
     if(st.open&&Object.prototype.hasOwnProperty.call(j,"mine")){STGK=String(st.round);SELST=j.mine?j.mine.stars:0;STXT=j.mine?j.mine.text:"";STDONE=!!j.mine}
     const changed=STG.open!==st.open||String(STG.round)!==String(st.round);STG=st;
-    if(changed){PV.t=0;stageDraw();if(!wantPr){STBUSY=false;return stagePoll(true)}}
+    if(changed){PV.t=0;STEDIT=false;stageDraw();if(st.open)stageFlash();if(!wantPr){STBUSY=false;return stagePoll(true)}}
   }catch(e){}finally{STBUSY=false}}
 function stageDraw(){const el=$("stage");if(!ME||!STG.open){el.hidden=true;return}
-  el.hidden=false;$("stg-t").textContent=STG.title+" · ให้ดาวเพื่อน";$("stg-h").textContent="กลุ่ม "+STG.g+" กำลังนำเสนอ";
+  el.hidden=false;el.classList.remove("mini");$("stg-t").textContent=STG.title+" · ให้ดาวเพื่อน";$("stg-h").textContent="กลุ่ม "+STG.g+" กำลังนำเสนอ";
   const b=$("stg-b");
   if(ME.group&&String(ME.group)===String(STG.g)){b.innerHTML='<p class="note">กลุ่มของคุณกำลังนำเสนอ เพื่อนกลุ่มอื่นกำลังให้ดาว ขอให้นำเสนอได้ดี</p>';return}
+  if(STDONE&&!STEDIT){el.classList.add("mini");b.innerHTML=`<div class="row" style="justify-content:space-between"><span class="msg ok">ให้แล้ว ${SELST} ดาว ✓ แก้ได้จนกว่าครูปิดรอบ</span><button class="btn alt" type="button" id="stedit">แก้ดาว</button></div>`;$("stedit").onclick=()=>{STEDIT=true;stageDraw()};return}
   b.innerHTML=`<p class="note">ฟังให้จบแล้วให้ดาว 1–5 ดาว แก้ได้จนกว่าครูปิดรอบ · การให้ดาวนับเป็นการเช็กชื่อและคะแนนมีส่วนร่วม</p>
   <div class="sbtns" role="radiogroup" aria-label="ให้ดาว 1 ถึง 5">${[1,2,3,4,5].map(k=>`<button type="button" role="radio" aria-checked="${k===SELST}" aria-label="${k} ดาว" data-k="${k}" class="${k<=SELST?"on":""}">★</button>`).join("")}</div>
   <label class="note" for="stx">คำชมหรือข้อเสนอแนะถึงกลุ่มนี้ (ไม่บังคับ) กลุ่มจะเห็นโดยไม่ระบุชื่อเมื่อครูประกาศผล</label><textarea id="stx" rows="2" maxlength="150"></textarea>
@@ -263,13 +265,14 @@ function stageDraw(){const el=$("stage");if(!ME||!STG.open){el.hidden=true;retur
   b.querySelectorAll(".sbtns button").forEach(x=>x.onclick=()=>{SELST=+x.dataset.k;b.querySelectorAll(".sbtns button").forEach(y=>{y.classList.toggle("on",+y.dataset.k<=SELST);y.setAttribute("aria-checked",String(+y.dataset.k===SELST))})});
   $("stgo").onclick=sendStar;
   if(STDONE){$("stmsg").className="msg ok";$("stmsg").textContent=`ให้แล้ว ${SELST} ดาว ✓`}}
+function stageFlash(){const el=$("stage");if(el.hidden)return;if(!$("modal").hidden)closeM();el.classList.remove("flash");void el.offsetWidth;el.classList.add("flash");try{navigator.vibrate&&navigator.vibrate(150)}catch(e){}}
 async function sendStar(){const m=$("stmsg"),bt=$("stgo");if(!SELST){m.className="msg err";m.textContent="แตะเลือกจำนวนดาวก่อน";return}
   bt.disabled=true;m.className="msg";m.textContent="กำลังส่ง…";
   try{const j=await postJ({action:"peerRate",sid:ME.sid,round:STG.round,stars:SELST,text:$("stx").value});
     if(!j.ok)throw new Error(j.error||"fail");
     STDONE=true;STXT=$("stx").value;bt.textContent="แก้ดาว";m.className="msg ok";m.textContent=`ส่งแล้ว ${SELST} ดาว ✓`+(j.per?` · เช็กชื่อคาบ${j.per}แล้ว`:"");
     if(ME.att&&j.per){const k=j.per==="เช้า"?"am":"pm";if(ME.att.today[k]!=="มา"){ME.att.today[k]="มา";ME.att.present++;grpDraw()}}
-    PV.t=0;stagePoll(true)}
+    PV.t=0;STEDIT=false;setTimeout(()=>{if(!STEDIT)stageDraw()},1800);stagePoll(true)}
   catch(x){const e=x.message;m.className="msg err";m.textContent=e==="closed"?"ครูปิดรอบนี้แล้ว":e==="own_group"?"ให้ดาวกลุ่มตัวเองไม่ได้":"ส่งไม่สำเร็จ กดส่งอีกครั้ง";if(e==="closed")stagePoll(false)}
   bt.disabled=false}
 async function pvLoad(s,box){try{let v=PV.v;if(!v||Date.now()-PV.t>20000){const j=await postJ({action:"presentView",sid:ME.sid});if(!j.ok)throw 0;v=j.view;PV={v,t:Date.now()}}
