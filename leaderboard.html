@@ -79,7 +79,7 @@ const rankCol=i=>i===0?COL.g:i===1?COL.s:i===2?COL.b:null;
 function title(i,r){return i===0?"แชมป์ชุมชน":i===1?"รองแชมป์":i===2?"อันดับสาม":r.lv>=4?"ผู้พิชิตหมู่บ้าน":r.lv>0?"พยาบาลชุมชนฝึกหัด":"นักสำรวจหน้าใหม่"}
 function render(){
   rows.sort((a,b)=>b.net-a.net||b.starN-a.starN||b.lv-a.lv||(a.t||9e15)-(b.t||9e15)||String(a.name||"").localeCompare(String(b.name||""),"th"));
-  $("sub").textContent=rows.length?`ผู้เล่น ${rows.length} คน · อัปเดตอัตโนมัติทุก 10 วินาที · แต้มเท่ากันตัดสินด้วยดาว ด่าน แล้วใครไปถึงก่อน`:"ยังไม่มีผู้เล่น";
+  $("sub").textContent=rows.length?`ผู้เล่น ${rows.length} คน · อัปเดตอัตโนมัติทุก 15 วินาที · แต้มเท่ากันตัดสินด้วยดาว ด่าน แล้วใครไปถึงก่อน`:"ยังไม่มีผู้เล่น";
   $("crowns").innerHTML=crownsOf().map(x=>`<button class="cw" data-id="${esc(x.r.id)}">${crown(x.c)}<b>${x.name}</b><div class="v">${x.desc}</div><div class="who">${esc(x.r.name||"-")}</div><div class="v">${x.val}</div></button>`).join("")||'<div class="empty">ยังไม่มีมงกุฎ เริ่มเล่นเพื่อชิงมงกุฎได้เลย</div>';
   const top=rows.slice(0,3),order=[1,0,2].filter(i=>top[i]);
   $("pod").innerHTML=order.map(i=>`<button class="pd r${i+1}" data-id="${esc(top[i].id)}">${crown(rankCol(i))}<div class="n">${esc(top[i].name||"-")}</div><div class="s">${top[i].net}</div><div style="font-size:12px;opacity:.7">อันดับ ${i+1}</div></button>`).join("");
@@ -104,5 +104,5 @@ async function load(){
   try{const j=await(await fetch(SHEET_URL,{redirect:"follow"})).json();if(!j.ok)throw 0;season=String(j.season||"0");
     rows=calc((j.players||[]).filter(r=>String(r.season||"0")===season));$("msg").textContent="";render()}
   catch(e){$("msg").textContent="โหลดข้อมูลไม่ได้ ลองรีเฟรชอีกครั้ง"}}
-$("rf").onclick=load;load();setInterval(load,10000);
+$("rf").onclick=load;load();setInterval(()=>{if(!document.hidden)load()},15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 </script></body></html>
