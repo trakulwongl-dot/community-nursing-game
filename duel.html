@@ -205,7 +205,8 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
     <div id="turnBadge">พร้อม</div>
     <div id="wind">ลม <span id="windArrow">➜</span> <span id="windVal">0.0</span></div>
     <div id="tools">
-      <button class="icon-btn" id="btnSound" aria-label="เปิดหรือปิดเสียง">🔊</button>
+      <button class="icon-btn" id="btnMusic" aria-label="เปิดหรือปิดเพลงพื้นหลัง">🎵</button>
+      <button class="icon-btn" id="btnSound" aria-label="เปิดหรือปิดเสียงทั้งหมด">🔊</button>
       <button class="icon-btn" id="btnCam" aria-label="รีเซ็ตมุมกล้อง">🎥</button>
       <button class="icon-btn" id="btnMenu" aria-label="กลับเมนูหลัก">🏠</button>
     </div>
@@ -408,13 +409,43 @@ const rand=(a,b)=>a+Math.random()*(b-a);
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 
 /* ===== เสียงสังเคราะห์ (WebAudio) ===== */
-const SFX=(()=>{let ctx=null,on=true;
-  const ac=()=>{if(!ctx){try{ctx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ctx&&ctx.state==='suspended')ctx.resume();return ctx};
-  function tone(f,t0,dur,type='sine',vol=.18,f2){const c=ac();if(!c||!on)return;const o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f,c.currentTime+t0);if(f2)o.frequency.exponentialRampToValueAtTime(f2,c.currentTime+t0+dur);g.gain.setValueAtTime(0.0001,c.currentTime+t0);g.gain.exponentialRampToValueAtTime(vol,c.currentTime+t0+.01);g.gain.exponentialRampToValueAtTime(0.0001,c.currentTime+t0+dur);o.connect(g).connect(c.destination);o.start(c.currentTime+t0);o.stop(c.currentTime+t0+dur+.05)}
-  function noise(t0,dur,vol=.25,freq=900){const c=ac();if(!c||!on)return;const b=c.createBuffer(1,c.sampleRate*dur,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);const s=c.createBufferSource();s.buffer=b;const fl=c.createBiquadFilter();fl.type='bandpass';fl.frequency.value=freq;const g=c.createGain();g.gain.value=vol;s.connect(fl).connect(g).connect(c.destination);s.start(c.currentTime+t0)}
-  return{unlock:ac,toggle(){on=!on;return on},get on(){return on},
+const SFX=(()=>{let ctx=null,on=true,musicOn=true,master=null,sfxBus=null,musicBus=null,mTimer=null,mNext=0,mStep=0;
+  const ac=()=>{if(!ctx){try{ctx=new (window.AudioContext||window.webkitAudioContext)();master=ctx.createGain();master.connect(ctx.destination);sfxBus=ctx.createGain();sfxBus.connect(master);musicBus=ctx.createGain();musicBus.gain.value=.55;musicBus.connect(master)}catch(e){}}if(ctx&&ctx.state==='suspended')ctx.resume();return ctx};
+  function env(g,t,a,peak,d){g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(0.0001,t+a+d)}
+  function tone(f,t0,dur,type='sine',vol=.18,f2,bus){const c=ac();if(!c||!on)return;const t=c.currentTime+t0,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);env(g,t,.01,vol,dur);o.connect(g).connect(bus||sfxBus);o.start(t);o.stop(t+dur+.05)}
+  function noise(t0,dur,vol=.25,freq=900,bus,type='bandpass'){const c=ac();if(!c||!on)return;const b=c.createBuffer(1,Math.max(1,c.sampleRate*dur|0),c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);const s=c.createBufferSource();s.buffer=b;const fl=c.createBiquadFilter();fl.type=type;fl.frequency.value=freq;const g=c.createGain();g.gain.value=vol;s.connect(fl).connect(g).connect(bus||sfxBus);s.start(c.currentTime+t0)}
+  // เสียงหัวเราะสังเคราะห์: พยางค์ "ฮ่า" สั้นๆ ผ่านฟิลเตอร์เสียงสระ
+  function voice(t0,f0,f1,dur,vol,formants,buzz){const c=ac();if(!c||!on)return;const t=c.currentTime+t0,o=c.createOscillator();o.type='sawtooth';o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur);
+    const g=c.createGain();env(g,t,.012,vol,dur);const mix=c.createGain();mix.gain.value=1;
+    formants.forEach(([f,q,a])=>{const bp=c.createBiquadFilter();bp.type='bandpass';bp.frequency.value=f;bp.Q.value=q;const ga=c.createGain();ga.gain.value=a;o.connect(bp).connect(ga).connect(mix)});
+    if(buzz){const lfo=c.createOscillator(),lg=c.createGain();lfo.frequency.value=buzz;lg.gain.value=f0*.08;lfo.connect(lg).connect(o.frequency);lfo.start(t);lfo.stop(t+dur+.05)}
+    mix.connect(g).connect(sfxBus);o.start(t);o.stop(t+dur+.05)}
+  function laugh(side){if(side==='mq'){const n=5;for(let i=0;i<n;i++)voice(i*.13,520-i*25,430-i*25,.1,.5,[[900,8,1],[1900,10,.5]],38);noise(0,.65,.04,3200,null,'highpass')}
+    else{for(let i=0;i<4;i++)voice(i*.15,420-i*18,360-i*18,.11,.55,[[800,7,1],[1250,9,.6],[2600,12,.25]])}}
+  function ouch(side){const hi=side==='mq';voice(.07,hi?700:560,hi?260:220,.32,.55,[[hi?850:750,6,1],[hi?1700:1150,8,.5]],hi?30:0)}
+  // เพลงพื้นหลังสังเคราะห์ วนลูป 8 ห้อง สนุกเบาๆ
+  const BPM=112,STEP=60/BPM/2,MEL=[72,0,76,0,79,76,74,0, 72,74,76,0,74,0,67,0, 69,0,72,0,76,74,72,0, 74,0,72,69,67,0,0,0],
+    BASS=[48,48,55,55,45,45,52,52,41,41,48,48,43,43,50,50],CH=[[60,64,67],[57,60,64],[53,57,60],[55,59,62]];
+  const mf=m=>440*Math.pow(2,(m-69)/12);
+  function mNote(t,f,dur,type,vol){const o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.value=f;env(g,t,.015,vol,dur);o.connect(g).connect(musicBus);o.start(t);o.stop(t+dur+.05)}
+  function mHit(t,vol,freq,dur,type){const b=ctx.createBuffer(1,ctx.sampleRate*dur|0,ctx.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3);const s=ctx.createBufferSource();s.buffer=b;const fl=ctx.createBiquadFilter();fl.type=type;fl.frequency.value=freq;const g=ctx.createGain();g.gain.value=vol;s.connect(fl).connect(g).connect(musicBus);s.start(t)}
+  function mTick(){if(!ctx)return;while(mNext<ctx.currentTime+.25){const i=mStep%32,t=mNext;
+      const m=MEL[i];if(m)mNote(t,mf(m),STEP*1.6,'triangle',.07);
+      if(i%2===0){mNote(t,mf(BASS[(i/2)|0]),STEP*1.8,'sine',.12)}
+      if(i%8===0){CH[(i/8)|0].forEach(n=>mNote(t,mf(n),STEP*7,'sine',.022))}
+      if(i%4===0){const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(45,t+.12);env(g,t,.005,.18,.14);o.connect(g).connect(musicBus);o.start(t);o.stop(t+.2)}
+      if(i%4===2)mHit(t,.12,1800,.12,'bandpass');
+      mHit(t,.035,8000,.04,'highpass');
+      mNext+=STEP;mStep++}}
+  function musicStart(){const c=ac();if(!c||!on||!musicOn||mTimer)return;mNext=c.currentTime+.1;mStep=0;mTimer=setInterval(mTick,60);mTick()}
+  function musicStop(){if(mTimer){clearInterval(mTimer);mTimer=null}}
+  return{unlock:ac,get on(){return on},get musicOn(){return musicOn},
+    toggle(){on=!on;if(master)master.gain.value=on?1:0;if(!on)musicStop();return on},
+    toggleMusic(){musicOn=!musicOn;if(musicOn)musicStart();else musicStop();return musicOn},
+    musicStart,musicStop,duck(d){if(musicBus&&ctx)musicBus.gain.setTargetAtTime(d?.22:.55,ctx.currentTime,.15)},
+    laugh,
     throw(){noise(0,.25,.18,1800);tone(500,0,.22,'triangle',.08,1400)},
-    hit(){tone(160,0,.25,'sine',.35,50);noise(0,.18,.3,500)},
+    hit(side){tone(160,0,.25,'sine',.4,50);noise(0,.18,.32,500);tone(1200,0,.08,'square',.05,600);ouch(side)},
     miss(){noise(0,.3,.2,300);tone(220,0,.18,'square',.05,120)},
     correct(){[523,659,784].forEach((f,i)=>tone(f,i*.09,.22,'triangle',.16))},
     wrong(){tone(311,0,.22,'sawtooth',.08);tone(262,.18,.32,'sawtooth',.08)},
@@ -422,6 +453,7 @@ const SFX=(()=>{let ctx=null,on=true;
     win(){[523,659,784,1046].forEach((f,i)=>tone(f,i*.12,.5,'triangle',.15));[523,659,784].forEach(f=>tone(f,.55,.9,'triangle',.1))},
     tick(){tone(880,0,.05,'square',.03)}
   }})();
+function laughAt(side){play(side,'laugh');SFX.laugh(side)}
 
 /* ===== ฉาก 3 มิติ ===== */
 const glc=$('gl'),fxc=$('fx'),fx=fxc.getContext('2d');
@@ -516,6 +548,20 @@ function drawChar(side,now){const s=SIDE[side],c=chars[side],{key,f,sp,el}=updat
   fx.drawImage(im,sx,sy,SHEET.fw,SHEET.fh,p.x+ox-SHEET.ax*sc,p.y-SHEET.ay*sc,SHEET.fw*sc,SHEET.fh*sc);
   if(sp.stars&&el<sp.n*sp.ms+(sp.hold||0)+200){const hx=p.x+ox-0.2*u,hy=p.y-2.9*u;for(let i=0;i<5;i++){const a=now*.006+i*1.256;fx.font=`${Math.round(u*.38)}px serif`;fx.textAlign='center';fx.fillText(i%2?'💫':'⭐',hx+Math.cos(a)*u*.85,hy+Math.sin(a)*u*.22)}}
   if(G&&G.charging===side){const r=Math.max(26,u*.55);drawGauge(p.x,p.y-3.2*u-r-8,u)}}
+/* ลูกศรยืดตามแรง: ออกจากมือในทิศที่จะปา ยาวและเปลี่ยนสีตามแรงที่ชาร์จ */
+function powerColor(p){const t=Math.max(0,Math.min(1,(p-8)/92));const a=[34,197,94],b=[250,204,21],c=[239,68,68];const m=t<.55?a.map((v,i)=>v+(b[i]-v)*t/.55):b.map((v,i)=>v+(c[i]-v)*(t-.55)/.45);return m.map(Math.round)}
+function drawPowerArrow(side,power){const s=startPos(side),d=SIDE[side].dir,L=1.2+power/100*4.2,ex=s.x+Math.cos(CFG.ANG)*d*L,ey=s.y+Math.sin(CFG.ANG)*L;
+  const a=project(s.x,s.y,0),b=project(ex,ey,0),u=unitPx(s.x),ang=Math.atan2(b.y-a.y,b.x-a.x),len=Math.hypot(b.x-a.x,b.y-a.y),w=Math.max(10,u*.3),hd=Math.max(20,u*.6);
+  const [r,g,bl]=powerColor(power);fx.save();fx.translate(a.x,a.y);fx.rotate(ang);
+  const gr=fx.createLinearGradient(0,0,len,0);gr.addColorStop(0,`rgba(${r},${g},${bl},0)`);gr.addColorStop(.3,`rgba(${r},${g},${bl},.5)`);gr.addColorStop(1,`rgba(${r},${g},${bl},.85)`);
+  fx.fillStyle=gr;fx.strokeStyle='rgba(255,255,255,.55)';fx.lineWidth=2;fx.lineJoin='round';
+  fx.beginPath();fx.moveTo(0,-w*.35);fx.lineTo(len-hd,-w/2);fx.lineTo(len-hd,-hd*.55);fx.lineTo(len,0);fx.lineTo(len-hd,hd*.55);fx.lineTo(len-hd,w/2);fx.lineTo(0,w*.35);fx.closePath();fx.fill();fx.stroke();fx.restore()}
+/* วงเป้าจางๆ ที่ตัวคู่ต่อสู้: ขนาดเท่าระยะที่ปาโดนจริง ปาใหญ่วงจะใหญ่ขึ้น */
+function drawTargetRing(now){if(!G||G.over||!isHuman(G.turn)||(G.state!=='aim'&&G.state!=='charging'))return;
+  const t=SIDE[other(G.turn)],R=G.bigNext?CFG.BIG_R:CFG.HIT_R,c=project(t.x,t.hitY,0),rp=R*unitPx(t.x),pulse=.5+.5*Math.sin(now*.005);
+  fx.save();fx.fillStyle=`rgba(255,255,255,${.06+.06*pulse})`;fx.beginPath();fx.arc(c.x,c.y,rp,0,7);fx.fill();
+  fx.setLineDash([10,8]);fx.lineDashOffset=-now*.02;fx.lineWidth=3;fx.strokeStyle=G.bigNext?`rgba(250,204,21,${.55+.35*pulse})`:`rgba(255,255,255,${.5+.35*pulse})`;fx.beginPath();fx.arc(c.x,c.y,rp,0,7);fx.stroke();
+  fx.setLineDash([]);fx.lineWidth=2;fx.strokeStyle=`rgba(220,38,38,${.45+.3*pulse})`;fx.beginPath();fx.arc(c.x,c.y,Math.max(5,rp*.12),0,7);fx.stroke();fx.restore()}
 function drawGauge(x,y,u){const r=Math.max(26,u*.55),pw=G.power/100;fx.save();fx.lineCap='round';fx.lineWidth=r*.28;fx.strokeStyle='rgba(31,42,61,.35)';fx.beginPath();fx.arc(x,y,r,Math.PI*.8,Math.PI*2.2);fx.stroke();const gr=fx.createLinearGradient(x-r,0,x+r,0);gr.addColorStop(0,'#22c55e');gr.addColorStop(.55,'#facc15');gr.addColorStop(1,'#ef4444');fx.strokeStyle=gr;fx.beginPath();fx.arc(x,y,r,Math.PI*.8,Math.PI*(.8+1.4*pw));fx.stroke();fx.fillStyle='#fff';fx.strokeStyle='#1F2A3D';fx.lineWidth=4;fx.font=`800 ${Math.round(r*.62)}px Kanit, sans-serif`;fx.textAlign='center';fx.textBaseline='middle';fx.strokeText(Math.round(G.power)+'%',x,y+2);fx.fillText(Math.round(G.power)+'%',x,y+2);fx.restore()}
 
 /* ===== ฟิสิกส์ลูกที่ปา ===== */
@@ -549,9 +595,9 @@ const names=()=>mode==='1p'?{fl:'นิสิตพยาบาล',mq:'ยุ�
 const isHuman=s=>mode==='2p'||s==='fl';
 function buildDeck(){return shuffle(QUESTIONS).map(q=>{const idx=shuffle([0,1,2,3]);return{id:q.id,t:q.t,q:q.q,e:q.e,o:idx.map(i=>q.o[i]),orig:idx,ans:idx.findIndex(i=>hk(q.id+'|'+q.o[i]+'|scn3')===q.k)}})}
 function newGame(){const deck=buildDeck();const fl=deck.slice(0,CFG.TURNS);let mq=deck.slice(CFG.TURNS,CFG.TURNS*2);while(mq.length<CFG.TURNS)mq.push(deck[mq.length%deck.length]);
-  G={ans:{},hits:{fl:0,mq:0},turn:'fl',hp:{fl:CFG.HP,mq:CFG.HP},used:{fl:0,mq:0},correct:{fl:0,mq:0},items:{fl:{big:1,dbl:1,heal:1},mq:{big:1,dbl:1,heal:1}},q:{fl,mq},bigNext:false,throwsLeft:0,wind:0,power:0,charging:null,state:'start',over:false,timers:[]};
+  G={ans:{},hits:{fl:0,mq:0},throws:{fl:0,mq:0},turn:'fl',hp:{fl:CFG.HP,mq:CFG.HP},used:{fl:0,mq:0},correct:{fl:0,mq:0},items:{fl:{big:1,dbl:1,heal:1},mq:{big:1,dbl:1,heal:1}},q:{fl,mq},bigNext:false,throwsLeft:0,wind:0,power:0,charging:null,state:'start',over:false,timers:[]};
   const n=names();$('nameFl').textContent=n.fl;$('nameMq').textContent=n.mq;$('stNameFl').textContent=n.fl;$('stNameMq').textContent=n.mq;
-  play('fl','idle');play('mq','idle');cam.want.set(0,2.75,0);$('hud').style.display='';$('over').classList.remove('show');updateHUD();later(startTurn,500)}
+  SFX.musicStart();play('fl','idle');play('mq','idle');cam.want.set(0,2.75,0);$('hud').style.display='';$('over').classList.remove('show');updateHUD();later(startTurn,500)}
 function later(fn,ms){const g=G;const id=setTimeout(()=>{if(G===g&&!G.over)fn()},ms);G.timers.push(id);return id}
 function clearTimers(){if(G)G.timers.forEach(clearTimeout)}
 function updateHUD(){['fl','mq'].forEach(s=>{const K=s==='fl'?'Fl':'Mq';$('hp'+K).style.width=Math.max(0,G.hp[s])+'%';$('hp'+K+'N').textContent=Math.max(0,G.hp[s]);$('sub'+K).textContent=`คำถาม ${G.used[s]}/${CFG.TURNS}  ตอบถูก ${G.correct[s]}`;$('card'+K).classList.toggle('turn',G.turn===s&&!G.over)});
@@ -563,12 +609,12 @@ function startTurn(){if(G.used.fl>=CFG.TURNS&&G.used.mq>=CFG.TURNS)return endGam
 function askQuestion(){const s=G.turn,q=G.q[s][G.used[s]];G.used[s]++;G.cur=q;G.state='question';updateHUD();
   $('qForm').textContent=`แบบเสนอโครงการ ข้อที่ ${G.used[s]} จาก ${CFG.TURNS}`;$('qWho').textContent=`ตาของ${names()[s]}`;$('qTopic').textContent=q.t;$('qText').textContent=q.q;
   const box=$('qOpts');box.innerHTML='';q.o.forEach((o,i)=>{const b=document.createElement('button');b.className='opt';b.innerHTML=`<span class="L">${'กขคง'[i]}</span><span></span>`;b.lastChild.textContent=o;b.onclick=()=>answer(i);box.appendChild(b)});
-  $('qFeed').className='';$('qModal').classList.add('show');setTimeout(()=>box.firstChild&&box.firstChild.focus({preventScroll:true}),50)}
+  $('qFeed').className='';$('qModal').classList.add('show');SFX.duck(true);setTimeout(()=>box.firstChild&&box.firstChild.focus({preventScroll:true}),50)}
 function answer(i){if(G.state!=='question')return;G.state='feedback';const s=G.turn,q=G.cur,ok=i===q.ans;if(ok)G.correct[s]++;if(s==='fl')G.ans[q.id]=q.orig[i];
   [...$('qOpts').children].forEach((b,j)=>{b.disabled=true;if(j===q.ans)b.classList.add('right');else if(j===i)b.classList.add('wrong')});
   const fd=$('qFeed');fd.className='show '+(ok?'good':'bad');$('qFt').textContent=ok?'ถูกต้อง ได้สิทธิ์ปา!':`ยังไม่ใช่ คำตอบคือ ${'กขคง'[q.ans]}`;$('qExp').textContent=q.e;$('qNext').textContent=ok?'ไปปากันเลย':'ไปต่อ';
-  if(ok){SFX.correct()}else{SFX.wrong();play(other(s),'laugh')}G.lastOk=ok;updateHUD();setTimeout(()=>$('qNext').focus({preventScroll:true}),60)}
-$('qNext').onclick=()=>{if(G.state!=='feedback')return;$('qModal').classList.remove('show');if(G.lastOk)beginAim();else{play(other(G.turn),'idle');toast('เสียสิทธิ์ปา',900);later(endTurn,900)}};
+  if(ok){SFX.correct()}else{SFX.wrong();setTimeout(()=>{if(G&&G.state==='feedback')SFX.laugh(other(s))},350);play(other(s),'laugh')}G.lastOk=ok;updateHUD();setTimeout(()=>$('qNext').focus({preventScroll:true}),60)}
+$('qNext').onclick=()=>{if(G.state!=='feedback')return;$('qModal').classList.remove('show');SFX.duck(false);if(G.lastOk)beginAim();else{play(other(G.turn),'idle');toast('เสียสิทธิ์ปา',900);later(endTurn,900)}};
 function beginAim(){G.throwsLeft=1;G.state='aim';updateHUD();if(isHuman(G.turn)){$('actionBar').classList.add('show');$('chargeBtn').textContent='กดค้างเพื่อชาร์จ'}else botAim()}
 function useItem(k){if(G.state!=='aim')return;const s=G.turn,it=G.items[s];if(!it[k])return;it[k]--;
   if(k==='big'){G.bigNext=true;toast('💥 ปาใหญ่! ลูกถัดไปแรงขึ้น',1100)}
@@ -585,11 +631,11 @@ $('chargeBtn').addEventListener('pointerdown',e=>{e.preventDefault();startCharge
 addEventListener('pointerup',releaseCharge);addEventListener('pointercancel',releaseCharge);
 addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat){if($('qModal').classList.contains('show'))return;e.preventDefault();startCharge()}});
 addEventListener('keyup',e=>{if(e.code==='Space'){e.preventDefault();releaseCharge()}});
-function doThrow(power){const s=G.turn;G.state='throwing';G.charging=null;G.throwsLeft--;const big=G.bigNext;G.bigNext=false;$('actionBar').classList.remove('show');updateHUD();
+function doThrow(power){const s=G.turn;G.state='throwing';G.throws[s]++;G.charging=null;G.throwsLeft--;const big=G.bigNext;G.bigNext=false;$('actionBar').classList.remove('show');updateHUD();
   play(s,'throw',{onRelease:()=>spawnProjectile(s,power,big)})}
 function finishProjectile(type){const {side,big,b,m}=proj;scene.remove(m);proj=null;const t=other(side);
-  if(type==='hit'){G.hits[side]++;const dmg=big?CFG.BIG_DMG:CFG.DMG;G.hp[t]=Math.max(0,G.hp[t]-dmg);burst(b.x,b.y,0xdc2626,26,7);burst(b.x,b.y,0xfacc15,12,5);SFX.hit();chars[t].shake=performance.now()+450;play(t,'hit');floatText(t,`-${dmg} HP!`,'#dc2626');toast(big?'💥 โดนเต็มๆ!':'🎯 ปาโดน!',1000)}
-  else{burst(b.x,Math.max(b.y,.3),type==='fence'?0xb7793f:0x84cc16,16,4);SFX.miss();play(t,'laugh');toast(type==='fence'?'ติดรั้ว!':'พลาดเป้า!',1000);later(()=>{if(chars[t].clip==='laugh')play(t,'idle')},1500)}
+  if(type==='hit'){G.hits[side]++;const dmg=big?CFG.BIG_DMG:CFG.DMG;G.hp[t]=Math.max(0,G.hp[t]-dmg);burst(b.x,b.y,0xdc2626,26,7);burst(b.x,b.y,0xfacc15,12,5);SFX.hit(t);chars[t].shake=performance.now()+450;play(t,'hit');floatText(t,`-${dmg} HP!`,'#dc2626');toast(big?'💥 โดนเต็มๆ!':'🎯 ปาโดน!',1000)}
+  else{burst(b.x,Math.max(b.y,.3),type==='fence'?0xb7793f:0x84cc16,16,4);SFX.miss();play(t,'laugh');setTimeout(()=>SFX.laugh(t),250);toast(type==='fence'?'ติดรั้ว!':'พลาดเป้า!',1000);later(()=>{if(chars[t].clip==='laugh')play(t,'idle')},1500)}
   updateHUD();G.state='resolve';
   later(()=>{cam.want.set(0,2.75,0);if(G.hp[t]<=0)return endGame();if(G.throwsLeft>0){G.state='aim';updateHUD();if(isHuman(G.turn)){$('actionBar').classList.add('show');$('chargeBtn').textContent='ลูกที่ 2 กดค้างเพื่อชาร์จ'}else botAim(true)}else endTurn()},1700)}
 function endTurn(){G.turn=other(G.turn);startTurn()}
@@ -597,7 +643,7 @@ function endTurn(){G.turn=other(G.turn);startTurn()}
 function botThink(){G.state='bot';toast('🦟 ยุงลายกำลังคิดคำตอบ...',0,true);
   later(()=>{const ok=Math.random()<CFG.BOT_ACC;G.used.mq++;if(ok)G.correct.mq++;updateHUD();
     if(ok){SFX.correct();toast('ยุงลายตอบถูก! เตรียมปา',1100);later(beginAim,1100)}
-    else{SFX.wrong();toast('ยุงลายตอบผิด! เสียสิทธิ์ปา',1300);play('fl','laugh');later(()=>{play('fl','idle');endTurn()},1700)}},CFG.BOT_THINK)}
+    else{SFX.wrong();toast('ยุงลายตอบผิด! เสียสิทธิ์ปา',1300);laughAt('fl');later(()=>{play('fl','idle');endTurn()},1700)}},CFG.BOT_THINK)}
 function botAim(second){const s='mq',it=G.items[s];let delay=600;
   if(!second){if(G.hp[s]<=55&&it.heal){useItem('heal');delay=1100}
     later(()=>{if(it.big&&Math.random()<.38)useItem('big');else if(it.dbl&&Math.random()<.28)useItem('dbl');later(()=>botCharge(),700)},delay)}
@@ -607,12 +653,12 @@ function botCharge(){let best=null;for(let p=25;p<=96;p+=.5){const r=simulate('m
 // จบเกม
 function endGame(){if(G.over)return;G.over=true;G.state='over';clearTimers();$('actionBar').classList.remove('show');$('qModal').classList.remove('show');$('toast').classList.remove('show');G.charging=null;
   let win=null;if(G.hp.fl<=0)win='mq';else if(G.hp.mq<=0)win='fl';else if(G.hp.fl!==G.hp.mq)win=G.hp.fl>G.hp.mq?'fl':'mq';
-  if(win){play(win,'laugh');play(other(win),'hit')}updateHUD();
+  if(win){laughAt(win);play(other(win),'hit')}updateHUD();
   const n=names();$('trophy').textContent=win==='fl'?'🏆':win==='mq'?'🦟':'🤝';
   $('overTitle').textContent=win?`${n[win]} ชนะ!`:'เสมอกัน!';
   const acc=s=>G.used[s]?Math.round(G.correct[s]/G.used[s]*100):0;
-  $('stFl').textContent=`${G.correct.fl}/${G.used.fl}`;$('stMq').textContent=`${G.correct.mq}/${G.used.mq}`;$('stFlP').textContent=`ความแม่นยำ ${acc('fl')}%`;$('stMqP').textContent=`ความแม่นยำ ${acc('mq')}%`;
-  const a=acc('fl'),st=a>=90?3:a>=70?2:a>=50?1:0;
+  ['fl','mq'].forEach(s=>{const K=s==='fl'?'Fl':'Mq';$('st'+K).textContent=`${G.correct[s]}/${G.used[s]}`;$('st'+K+'P').innerHTML=`ตอบถูก ${G.correct[s]} จาก ${G.used[s]} ข้อ (${acc(s)}%)<br>🎯 ปาโดน ${G.hits[s]} จาก ${G.throws[s]} ลูก`});
+  const a=G.correct.fl/Math.max(G.used.fl,4)*100,st=a>=90?3:a>=70?2:a>=50?1:0; // ตัวหารขั้นต่ำ 4 ข้อ ตรงกับ Code.gs
   $('stars').innerHTML=mode==='1p'?[0,1,2].map(i=>`<span class="${i<st?'':'off'}">⭐</span>`).join(''):'';
   $('stars').title=`ดาวคิดจากการตอบถูก: 90% ขึ้นไป 3 ดาว 70% ขึ้นไป 2 ดาว 50% ขึ้นไป 1 ดาว`;
   if(win==='fl'||mode==='2p')SFX.win();
@@ -627,9 +673,10 @@ async function saveResult(){const sb=$('saveBox'),g=G;sb.hidden=false;sb.classNa
       (D.counted?`แต้มเกมรอบนี้ +${D.pts} แต้มสะสมของคุณ ${D.total} แต้ม (นับแล้ว ${D.play}/${D.max} รอบ) รวมเข้าคะแนนทีมแล้ว`:`รอบนี้ไม่นับแต้มสะสม เพราะนับเฉพาะ ${D.max} รอบแรก แต้มสะสมของคุณ ${D.total} แต้ม`)}
   catch(e){if(G!==g)return;sb.className='err';const m=e.message==='closed'?'บทที่ 3 ยังไม่เปิด จึงยังไม่บันทึกคะแนน':e.message==='not_in_roster'?'ไม่พบรหัสนิสิตในรายชื่อ':'บันทึกไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วกดลองอีกครั้ง';
     sb.innerHTML=m+(e.message==='closed'||e.message==='not_in_roster'?'':'<br><button class="btn blue" id="btnRetry">ลองบันทึกอีกครั้ง</button>');const rb=$('btnRetry');if(rb)rb.onclick=saveResult}}
-function toMenu(){clearTimers();if(G){G.over=true}if(proj){scene.remove(proj.m);proj=null}G=null;$('hud').style.display='none';$('actionBar').classList.remove('show');$('qModal').classList.remove('show');$('over').classList.remove('show');$('toast').classList.remove('show');play('fl','idle');play('mq','idle');$('start').classList.add('show')}
+function toMenu(){clearTimers();SFX.musicStop();if(G){G.over=true}if(proj){scene.remove(proj.m);proj=null}G=null;$('hud').style.display='none';$('actionBar').classList.remove('show');$('qModal').classList.remove('show');$('over').classList.remove('show');$('toast').classList.remove('show');play('fl','idle');play('mq','idle');$('start').classList.add('show')}
 $('btnMenu').onclick=toMenu;$('btnHome').onclick=toMenu;$('btnAgain').onclick=()=>{clearTimers();newGame()};
-$('btnSound').onclick=()=>{$('btnSound').textContent=SFX.toggle()?'🔊':'🔇'};
+$('btnSound').onclick=()=>{const o=SFX.toggle();$('btnSound').textContent=o?'🔊':'🔇';if(o&&G&&!G.over)SFX.musicStart()};
+$('btnMusic').onclick=()=>{SFX.unlock();const o=SFX.toggleMusic();$('btnMusic').style.opacity=o?1:.4};
 document.querySelectorAll('.mode').forEach(b=>b.onclick=()=>{document.querySelectorAll('.mode').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');mode=b.dataset.mode;$('sidRow').style.display=mode==='1p'?'':'none'});
 let SID='',SID_OK=false,OPEN3=null;
 try{SID=localStorage.getItem('chn1-sid')||sessionStorage.getItem('cn-sid')||'';SID_OK=!!SID}catch(e){}
@@ -661,8 +708,8 @@ function frame(now){const dtRaw=Math.min(.1,(now-last)/1000),dt=Math.min(.05,dtR
     else{G.power=Math.min(G.botTarget,G.power+CFG.CHARGE*dt);if(G.power>=G.botTarget&&G.state==='charging'){G.state='botfire';later(()=>doThrow(G.botTarget),220)}}}
   if(G&&!G.over)updateProjectile(dtRaw);updateParts(dt);placeCamera(dt);renderer.render(scene,camera);
   fx.clearRect(0,0,innerWidth,innerHeight);
-  if(G&&G.charging&&isHuman(G.charging)&&G.state==='charging'){const r=simulate(G.charging,G.power,G.wind,G.bigNext);fx.fillStyle='#fff';fx.strokeStyle='rgba(31,42,61,.7)';fx.lineWidth=2;const lim=Math.floor(r.pts.length*.4);for(let i=2;i<lim;i+=2){const p=project(r.pts[i][0],r.pts[i][1],0),k=1-i/lim;fx.globalAlpha=.4+.6*k;fx.beginPath();fx.arc(p.x,p.y,3+2*k,0,7);fx.fill();fx.stroke()}fx.globalAlpha=1;}
-  drawChar('fl',now);drawChar('mq',now);
+  if(G&&G.charging&&isHuman(G.charging)&&G.state==='charging'){drawPowerArrow(G.charging,G.power);const r=simulate(G.charging,G.power,G.wind,G.bigNext);fx.fillStyle='#fff';fx.strokeStyle='rgba(31,42,61,.7)';fx.lineWidth=2;const lim=Math.floor(r.pts.length*.4);for(let i=2;i<lim;i+=2){const p=project(r.pts[i][0],r.pts[i][1],0),k=1-i/lim;fx.globalAlpha=.4+.6*k;fx.beginPath();fx.arc(p.x,p.y,3+2*k,0,7);fx.fill();fx.stroke()}fx.globalAlpha=1;}
+  drawChar('fl',now);drawChar('mq',now);drawTargetRing(now);
   requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
 
