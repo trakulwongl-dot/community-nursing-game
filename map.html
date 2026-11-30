@@ -282,7 +282,7 @@ async function pvLoad(s,box){try{let v=PV.v;if(!v||Date.now()-PV.t>20000){const 
   catch(e){box.textContent="โหลดผลดาวไม่ได้ ลองเปิดป้ายนี้ใหม่"}}
 (function stick(){setTimeout(()=>{if(ME&&!document.hidden)stagePoll(false);stick()},(STG.open?7000:15000)+Math.random()*4000)})();
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&ME)stagePoll(false)});
-async function loadOpen(){try{const r=await fetch(SHEET_URL,{redirect:"follow"}),j=await r.json();if(j&&j.ok&&j.open){OPEN=j.open}}catch(e){}}
+async function loadOpen(){try{const r=await fetch(SHEET_URL+"?q=open",{redirect:"follow"}),j=await r.json();if(j&&j.ok&&j.open){OPEN=j.open}}catch(e){}}
 async function doLogin(raw){const sid=(raw||"").replace(/[^0-9A-Za-z]/g,""),m=$("lmsg");m.hidden=true;if(sid.length<5){m.textContent="กรุณากรอกรหัสนิสิต";m.hidden=false;return}
   try{const j=await postJ({action:"login",sid});
     if(!j.ok)throw new Error(j.error||"fail");
