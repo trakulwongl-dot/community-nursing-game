@@ -684,7 +684,7 @@ $('sid').value=SID;
 function sidNote(t,c){const n=$('sidNote');n.textContent=t;n.className=c||''}
 if(SID)sidNote('เข้าสู่ระบบจากแผนที่แล้ว ดาวและแต้มจะถูกบันทึก','ok');
 $('sid').addEventListener('input',()=>{SID_OK=false;sidNote($('sid').value?'กดเริ่มเกมเพื่อตรวจรหัส':'ไม่กรอกก็เล่นได้ แต่จะไม่บันทึกคะแนน')});
-fetch(SHEET_URL,{redirect:'follow'}).then(r=>r.json()).then(j=>{OPEN3=!!(j&&j.open&&j.open['3']);if(!OPEN3&&mode==='1p')sidNote('บทที่ 3 ยังไม่เปิด เล่นฝึกได้ แต่ยังไม่บันทึกคะแนน','err')}).catch(()=>{});
+fetch(SHEET_URL+'?q=open',{redirect:'follow'}).then(r=>r.json()).then(j=>{OPEN3=!!(j&&j.open&&j.open['3']);if(!OPEN3&&mode==='1p')sidNote('บทที่ 3 ยังไม่เปิด เล่นฝึกได้ แต่ยังไม่บันทึกคะแนน','err')}).catch(()=>{});
 $('btnStart').onclick=async()=>{SFX.unlock();
   if(mode==='1p'){const v=$('sid').value.replace(/[^0-9A-Za-z]/g,'');
     if(v&&!(SID_OK&&v===SID)){if(v.length<5){sidNote('รหัสนิสิตสั้นเกินไป','err');return}
