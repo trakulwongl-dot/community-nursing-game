@@ -44,6 +44,7 @@ table{width:100%;border-collapse:collapse;font-size:14.5px}td{padding:5px 4px;bo
 :focus-visible{outline:3px solid var(--sea);outline-offset:2px}[hidden]{display:none!important}
 @media (prefers-reduced-motion:no-preference){.pulse{animation:pl 1.8s ease-out infinite;transform-box:fill-box;transform-origin:center}@keyframes pl{from{transform:scale(1);opacity:.7}to{transform:scale(1.9);opacity:0}}}
 .msg.ok{color:var(--leaf)}
+.alerts{border-color:var(--rose);box-shadow:0 5px 0 var(--rose)}.alerts .tag{color:var(--rose)}.al{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between}.al b{font-family:var(--fd);font-weight:600;font-size:16.5px}
 .stage{border-color:var(--sun);box-shadow:0 5px 0 var(--sun);background:linear-gradient(var(--surface),var(--surface)) padding-box}
 .stage h2{font-size:24px}
 .stage{position:sticky;top:8px;z-index:40;max-height:70vh;overflow:auto}.stage.mini{padding:10px 14px;gap:4px}.stage.mini h2{font-size:18px}.stage.flash{animation:stgf 1s ease-out 2}@keyframes stgf{0%{outline:4px solid var(--sun);outline-offset:0}100%{outline:4px solid transparent;outline-offset:10px}}@media (prefers-reduced-motion:reduce){.stage.flash{animation:none}}
@@ -70,6 +71,11 @@ textarea{font:500 15px var(--fb);padding:8px 10px;border:2px solid var(--line);b
   <div class="tag" id="stg-t"></div>
   <h2 id="stg-h"></h2>
   <div id="stg-b" style="display:grid;gap:10px"></div>
+</section>
+
+<section class="card alerts" id="alerts" hidden aria-live="polite">
+  <div class="tag">แจ้งเตือน</div>
+  <div id="al-b" style="display:grid;gap:10px"></div>
 </section>
 
 <section class="card" id="grp" hidden>
@@ -175,6 +181,17 @@ const PEER_URL="https://script.google.com/macros/s/AKfycbycEwRnDvbAC5ld-JAa4rkhf
 function peerLink(){const b=$("peerBtn");if(!b)return;if(!PEER_URL||PEER_URL.indexOf("/exec")<0){b.hidden=true;return}b.href=PEER_URL+(ME&&ME.sid?"?sid="+encodeURIComponent(ME.sid):"");b.hidden=false}
 const COLLECT_URL="https://script.google.com/macros/s/AKfycbwNZg3y8o0rIvcGZSSa0n740O2jtiEFUjOmJajwwtEa4UzN_tjbrW-98kxp1DveSU7-/exec"; // ใส่ลิงก์แอปเก็บข้อมูลครัวเรือนที่นี่
 const EXAM_URL="https://script.google.com/macros/s/AKfycbwvzBoOEI-YC189WUAbcLaYhSQD5kG2OEj2TAkZb4k5XdalvcXEwXpjF48MBldRFcnN/exec"; // ลิงก์ /exec ของระบบสอบย่อยบทที่ 3
+const PEER_ROUNDS=[["EV0364-W1","ประเมินเพื่อนครั้งที่ 1 (ใบงานที่ 1)","2026-11-30"],["EV0364-W2","ประเมินเพื่อนครั้งที่ 2 (ใบงานที่ 2)","2026-12-14"]]; // [รหัสรอบในระบบประเมินเพื่อน, ชื่อที่แสดง, เริ่มเตือนตั้งแต่วันที่]
+let ALB=false;
+async function alertPoll(){if(!ME||ALB||EXAM_URL.indexOf("/exec")<0)return;ALB=true;
+  try{const r=await fetch(EXAM_URL+"?q=status&sid="+encodeURIComponent(ME.sid),{redirect:"follow"}),j=await r.json();if(j&&j.ok)alertDraw(j)}catch(e){}finally{ALB=false}}
+function alertDraw(j){const d=new Date(),today=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"),q=ME&&ME.sid?"?sid="+encodeURIComponent(ME.sid):"",items=[];
+  if(j.exam&&j.exam.open&&!j.exam.done)items.push(["📝 สอบย่อยบทที่ 3 เปิดแล้ว","เข้าห้องสอบ",EXAM_URL+q]);
+  if(j.peer&&!j.peerErr&&PEER_URL.indexOf("/exec")>=0)PEER_ROUNDS.forEach(([id,t,from])=>{if(today>=from&&!j.peer[id])items.push(["⚠️ ยังไม่ได้"+t,"ไปประเมินเพื่อน",PEER_URL+q])});
+  const el=$("al-b");el.innerHTML="";items.forEach(([t,b,u])=>{const row=document.createElement("div"),s=document.createElement("b"),a=document.createElement("a");row.className="al";s.textContent=t;a.className="btn";a.href=u;a.target="_blank";a.rel="noopener";a.textContent=b;row.append(s,a);el.appendChild(row)});
+  $("alerts").hidden=!items.length}
+(function alertLoop(){setTimeout(()=>{if(ME&&!document.hidden)alertPoll();alertLoop()},45000+Math.random()*15000)})();
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&ME)alertPoll()});
 const DOC_URL="https://docs.google.com/document/d/1iMagGM2b1ksSVGMOZ1fp4rzfe4h4dCj8NCPyw28kRYA/edit?tab=t.0";
 const GT={1:["กายภาพ","ph1–ph5"],2:["ชีวกายภาพ","bio1–bio3"],3:["สังคม","so1–so3"],4:["จิตวิทยา","ps1–ps4"],5:["พฤติกรรม ก (ครัวเรือน)","bh1–bh3"],6:["พฤติกรรม ข (อายุ ≥15 ปี)","bh4–bh6"],7:["บริการ","sv1–sv2"]};
 async function sendLink(){const m=$("lkmsg");m.hidden=false;m.textContent="กำลังส่ง…";
@@ -292,7 +309,7 @@ async function doLogin(raw){const sid=(raw||"").replace(/[^0-9A-Za-z]/g,""),m=$(
     if(!j.ok)throw new Error(j.error||"fail");
     const s=j.saved||{};ME={sid,name:j.name||"",group:j.group||"",gr:j.groups||null,att:j.att||null,hh:j.hh||null,lv:Math.min(4,s.lv||0),st:(s.stars||[]).reduce((a,b)=>a+(b||0),0),m:j.missions||{},gw:j.gw||null,duel:j.duel||null,run:j.run||null,hunt:j.hunt||null,pr:j.pr||{}};STGK="";STG={open:false};
     try{sessionStorage.setItem("cn-sid",sid);localStorage.setItem("chn1-sid",sid)}catch(x){}
-    $("login").hidden=true;grpDraw();peerLink();const cur=current();sel=cur<0?0:cur;draw();pick(sel,true);part();walk();stagePoll(false);
+    $("login").hidden=true;grpDraw();peerLink();alertPoll();const cur=current();sel=cur<0?0:cur;draw();pick(sel,true);part();walk();stagePoll(false);
   }catch(x){m.textContent=x.message==="not_in_roster"?"ไม่พบรหัสนิสิตนี้ในรายชื่อรายวิชา ตรวจรหัสอีกครั้งหรือแจ้งอาจารย์":"เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง";m.hidden=false}}
 $("lf").onsubmit=e=>{e.preventDefault();doLogin($("sid").value)};
 $("mback").onclick=closeM;
