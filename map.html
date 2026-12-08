@@ -115,8 +115,7 @@ const N=[
  {c:3,t:"นำเสนอโครงการ",w:"ทีม",m:"ch3-present",present:"s2",teacher:1,d:"แต่ละกลุ่มนำเสนอโครงการแก้ไขปัญหาสุขภาพชุมชน ให้ดาวเพื่อน 1–5 ทุกกลุ่มผ่านการ์ดด้านบนแผนที่ระหว่างการนำเสนอ (นับเป็นการเช็กชื่อและคะแนนมีส่วนร่วม) ครูให้คะแนนตามเกณฑ์ใบงานที่ 2 แล้วประกาศเป็นดาว 0–5"},
  {c:4,t:"แคสตรีท แยกประเภทการประเมิน",w:"เดี่ยว",m:"ch4-type",href:"ch4.html",d:"เกมวิ่ง 3D กับน้องแค อ่านป้ายคำถามแล้ววิ่งชนป้ายคำตอบ: ประเภทการประเมิน 5M และ Stay/Start/Stop เล่นจบ 1 รอบได้ดาวทั้ง 2 ป้ายของบทนี้ แต้มเกมรอบแรกรวมเข้าคะแนนทีม"},
  {c:4,t:"แคสตรีท คำนวณค่าประสิทธิผล",w:"เดี่ยว",m:"ch4-calc",href:"ch4.html",d:"ช่วงท้ายของเกมแคสตรีท 3D คำนวณร้อยละที่ทำได้ ค่าประสิทธิผล และความคุ้มค่า แล้ววิ่งชนคำตอบที่ถูก (เล่นรอบเดียวกับป้ายก่อนหน้า)"},
- {c:5,t:"วิเคราะห์การใช้ยา",w:"เดี่ยว",d:"วิเคราะห์สถานการณ์การใช้ยาไม่สมเหตุผลในชุมชน"},
- {c:5,t:"บทบาทพยาบาลกับวัฒนธรรม",w:"เดี่ยว",d:"เลือกบทบาทพยาบาลที่เหมาะกับบริบทวัฒนธรรมของผู้รับบริการ"}
+ {c:5,t:"นักล่ามอนยาเพี้ยน",w:"เดี่ยว",m:"ch5-rdu",parts:[["ch5-rdu","วิเคราะห์การใช้ยา"],["ch5-role","บทบาทพยาบาลยุคดิจิทัล"],["ch5-culture","บอสพหุวัฒนธรรม"]],href:"ch5.html",d:"พาน้องแคตระเวน 7 พื้นที่ของหมู่บ้าน ตั้งแต่ร้านชำ ตลาดนัด บ้านผู้สูงอายุ รพ.สต. จุดรับมือน้ำท่วม ศูนย์สุขภาพดิจิทัล จนถึงศาลาหมู่บ้าน ตีมอนยาเพี้ยนจนเซแล้วตอบคำถามเพื่อปล่อยท่าไม้ตาย แต่ละด่านมีภารกิจพิเศษ เช่น ช่วยชาวบ้านหนีน้ำท่วม เก็บแฟ้มครอบครัว และเปิดใจยายครกวิเศษ เล่นจบ 1 รอบได้ดาว 3 หมวด: การใช้ยา บทบาทพยาบาลยุคดิจิทัล และพหุวัฒนธรรม แต้มเกมรอบแรกรวมเข้าคะแนนทีม"}
 ];
 const NS="http://www.w3.org/2000/svg",svg=$("map");
 const H=80+(N.length-1)*76+70;svg.setAttribute("viewBox","0 0 360 "+H);
@@ -202,7 +201,7 @@ function pick(i,quiet){sel=i;draw();const n=N[i],s=stateOf(n),el=$("detail");el.
   else if(n.present){if(!ME)return;const p=(ME.pr&&ME.pr[n.present])||{rated:0,need:0};
     add("p",p.need?`คุณให้ดาวเพื่อนแล้ว ${p.rated}/${p.need} กลุ่ม`+(p.rated>=p.need?" ครบแล้ว ✓":" · ให้ครบทุกกลุ่มจึงได้คะแนนป้ายนี้เต็ม"):"ยังไม่มีกลุ่มอื่นนำเสนอ เมื่อครูเปิดรอบ การ์ดให้ดาวจะขึ้นด้านบนของหน้า","note");
     const box=document.createElement("div");box.className="note";box.textContent="กำลังโหลดผลดาว…";el.appendChild(box);pvLoad(n.present,box)}
-  else if(n.href&&(s==="live"||s==="done")){const q=ME&&ME.m[n.m];if(q)add("p",`ดาวที่ดีที่สุด ${"★".repeat(q.best)}${"☆".repeat(3-q.best)} · ส่งแล้ว ${q.attempts} ครั้ง`,"note");if(n.m==="ch3-duel"&&ME&&ME.duel)add("p",`แต้มเกมสะสม ${ME.duel.total} แต้ม · นับแล้ว ${Math.min(ME.duel.counted,ME.duel.max)}/${ME.duel.max} รอบ (รวมเข้าคะแนนทีม)`,"note");if((n.m==="ch4-type"||n.m==="ch4-calc")&&ME&&ME.run&&ME.run.plays)add("p",`แต้มเกมแคสตรีท ${ME.run.pts} แต้ม (นับรอบแรก รวมเข้าคะแนนทีม) · เล่นแล้ว ${ME.run.plays} รอบ`,"note");const w=document.createElement("div"),a=document.createElement("a");a.className="btn";a.href=n.href;a.textContent=q?"ทำอีกครั้ง":"เริ่มภารกิจ";w.appendChild(a);el.appendChild(w)}
+  else if(n.href&&(s==="live"||s==="done")){const q=ME&&ME.m[n.m];if(n.parts){if(ME)n.parts.forEach(([pm,pl])=>{const r=ME.m[pm];add("p",pl+" · "+(r?`ดาวที่ดีที่สุด ${"★".repeat(r.best)}${"☆".repeat(3-r.best)}`:"ยังไม่มีดาว"),"note")});if(q)add("p",`ส่งแล้ว ${q.attempts} ครั้ง`,"note")}else if(q)add("p",`ดาวที่ดีที่สุด ${"★".repeat(q.best)}${"☆".repeat(3-q.best)} · ส่งแล้ว ${q.attempts} ครั้ง`,"note");if(n.m==="ch3-duel"&&ME&&ME.duel)add("p",`แต้มเกมสะสม ${ME.duel.total} แต้ม · นับแล้ว ${Math.min(ME.duel.counted,ME.duel.max)}/${ME.duel.max} รอบ (รวมเข้าคะแนนทีม)`,"note");if((n.m==="ch5-rdu"||n.m==="ch5-role"||n.m==="ch5-culture")&&ME&&ME.hunt&&ME.hunt.plays)add("p",`แต้มเกมนักล่ามอน ${ME.hunt.pts} แต้ม (นับรอบแรก รวมเข้าคะแนนทีม) · เล่นแล้ว ${ME.hunt.plays} รอบ`,"note");if((n.m==="ch4-type"||n.m==="ch4-calc")&&ME&&ME.run&&ME.run.plays)add("p",`แต้มเกมแคสตรีท ${ME.run.pts} แต้ม (นับรอบแรก รวมเข้าคะแนนทีม) · เล่นแล้ว ${ME.run.plays} รอบ`,"note");const w=document.createElement("div"),a=document.createElement("a");a.className="btn";a.href=n.href;a.textContent=q?"ทำอีกครั้ง":"เริ่มภารกิจ";w.appendChild(a);el.appendChild(w)}
   else if(s==="live")add("p","ครูเปิดป้ายนี้แล้ว ทำภารกิจตามที่ครูบอกในชั่วโมงเรียน","note");
 }
 function grpDraw(){
@@ -229,7 +228,7 @@ async function joinGroup(k,auto){if(GBUSY)return;const m=$("gmsg");m.hidden=fals
 async function refreshGroups(){if(!ME||GBUSY)return;try{const j=await postJ({action:"groups",sid:ME.sid});if(j.ok){ME.gr=j.groups;if(j.group!==ME.group){ME.group=j.group;pick(sel,true);part()}grpDraw()}}catch(e){}}
 (function gtick(){setTimeout(()=>{if(ME&&!document.hidden&&!(ME.gr&&ME.gr.lock))refreshGroups();gtick()},12000+Math.random()*5000)})();
 function prf(s){const p=ME&&ME.pr&&ME.pr[s];return p&&p.need?Math.min(1,p.rated/p.need):0}
-function nodeVal(n){return n.present?prf(n.present):n.m==="ch2-collect"?(ME.hh&&ME.hh.met?1:0):(n.m&&ME.m[n.m])?1:0}
+function nodeVal(n){return n.parts?n.parts.filter(([pm])=>ME.m[pm]).length/n.parts.length:n.present?prf(n.present):n.m==="ch2-collect"?(ME.hh&&ME.hh.met?1:0):(n.m&&ME.m[n.m])?1:0}
 function part(){
   if(!ME){$("part").hidden=true;return}
   $("part").hidden=false;let tot=0;const rows=[];
@@ -286,7 +285,7 @@ async function loadOpen(){try{const r=await fetch(SHEET_URL+"?q=open",{redirect:
 async function doLogin(raw){const sid=(raw||"").replace(/[^0-9A-Za-z]/g,""),m=$("lmsg");m.hidden=true;if(sid.length<5){m.textContent="กรุณากรอกรหัสนิสิต";m.hidden=false;return}
   try{const j=await postJ({action:"login",sid});
     if(!j.ok)throw new Error(j.error||"fail");
-    const s=j.saved||{};ME={sid,name:j.name||"",group:j.group||"",gr:j.groups||null,att:j.att||null,hh:j.hh||null,lv:Math.min(4,s.lv||0),st:(s.stars||[]).reduce((a,b)=>a+(b||0),0),m:j.missions||{},gw:j.gw||null,duel:j.duel||null,run:j.run||null,pr:j.pr||{}};STGK="";STG={open:false};
+    const s=j.saved||{};ME={sid,name:j.name||"",group:j.group||"",gr:j.groups||null,att:j.att||null,hh:j.hh||null,lv:Math.min(4,s.lv||0),st:(s.stars||[]).reduce((a,b)=>a+(b||0),0),m:j.missions||{},gw:j.gw||null,duel:j.duel||null,run:j.run||null,hunt:j.hunt||null,pr:j.pr||{}};STGK="";STG={open:false};
     try{sessionStorage.setItem("cn-sid",sid);localStorage.setItem("chn1-sid",sid)}catch(x){}
     $("login").hidden=true;grpDraw();peerLink();const cur=current();sel=cur<0?0:cur;draw();pick(sel,true);part();walk();stagePoll(false);
   }catch(x){m.textContent=x.message==="not_in_roster"?"ไม่พบรหัสนิสิตนี้ในรายชื่อรายวิชา ตรวจรหัสอีกครั้งหรือแจ้งอาจารย์":"เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง";m.hidden=false}}
