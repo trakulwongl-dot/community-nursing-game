@@ -122,7 +122,8 @@ const N=[
  {c:3,t:"นำเสนอโครงการ",w:"ทีม",m:"ch3-present",present:"s2",teacher:1,d:"แต่ละกลุ่มนำเสนอโครงการแก้ไขปัญหาสุขภาพชุมชน ให้ดาวเพื่อน 1–5 ทุกกลุ่มผ่านการ์ดด้านบนแผนที่ระหว่างการนำเสนอ (นับเป็นการเช็กชื่อและคะแนนมีส่วนร่วม) ครูให้คะแนนตามเกณฑ์ใบงานที่ 2 แล้วประกาศเป็นดาว 0–5"},
  {c:4,t:"แคสตรีท แยกประเภทการประเมิน",w:"เดี่ยว",m:"ch4-type",href:"ch4.html",d:"เกมวิ่ง 3D กับน้องแค อ่านป้ายคำถามแล้ววิ่งชนป้ายคำตอบ: ประเภทการประเมิน 5M และ Stay/Start/Stop เล่นจบ 1 รอบได้ดาวทั้ง 2 ป้ายของบทนี้ แต้มเกมรอบแรกรวมเข้าคะแนนทีม"},
  {c:4,t:"แคสตรีท คำนวณค่าประสิทธิผล",w:"เดี่ยว",m:"ch4-calc",href:"ch4.html",d:"ช่วงท้ายของเกมแคสตรีท 3D คำนวณร้อยละที่ทำได้ ค่าประสิทธิผล และความคุ้มค่า แล้ววิ่งชนคำตอบที่ถูก (เล่นรอบเดียวกับป้ายก่อนหน้า)"},
- {c:5,t:"นักล่ามอนยาเพี้ยน",w:"เดี่ยว",m:"ch5-rdu",parts:[["ch5-rdu","วิเคราะห์การใช้ยา"],["ch5-role","บทบาทพยาบาลยุคดิจิทัล"],["ch5-culture","บอสพหุวัฒนธรรม"]],href:"ch5.html",d:"พาน้องแคตระเวน 7 พื้นที่ของหมู่บ้าน ตั้งแต่ร้านชำ ตลาดนัด บ้านผู้สูงอายุ รพ.สต. จุดรับมือน้ำท่วม ศูนย์สุขภาพดิจิทัล จนถึงศาลาหมู่บ้าน ตีมอนยาเพี้ยนจนเซแล้วตอบคำถามเพื่อปล่อยท่าไม้ตาย แต่ละด่านมีภารกิจพิเศษ เช่น ช่วยชาวบ้านหนีน้ำท่วม เก็บแฟ้มครอบครัว และเปิดใจยายครกวิเศษ เล่นจบ 1 รอบได้ดาว 3 หมวด: การใช้ยา บทบาทพยาบาลยุคดิจิทัล และพหุวัฒนธรรม แต้มเกมรอบแรกรวมเข้าคะแนนทีม"}
+ {c:5,t:"นักล่ามอนยาเพี้ยน",w:"เดี่ยว",m:"ch5-rdu",parts:[["ch5-rdu","วิเคราะห์การใช้ยา"],["ch5-role","บทบาทพยาบาลยุคดิจิทัล"],["ch5-culture","บอสพหุวัฒนธรรม"]],href:"ch5.html",d:"พาน้องแคตระเวน 7 พื้นที่ของหมู่บ้าน ตั้งแต่ร้านชำ ตลาดนัด บ้านผู้สูงอายุ รพ.สต. จุดรับมือน้ำท่วม ศูนย์สุขภาพดิจิทัล จนถึงศาลาหมู่บ้าน ตีมอนยาเพี้ยนจนเซแล้วตอบคำถามเพื่อปล่อยท่าไม้ตาย แต่ละด่านมีภารกิจพิเศษ เช่น ช่วยชาวบ้านหนีน้ำท่วม เก็บแฟ้มครอบครัว และเปิดใจยายครกวิเศษ เล่นจบ 1 รอบได้ดาว 3 หมวด: การใช้ยา บทบาทพยาบาลยุคดิจิทัล และพหุวัฒนธรรม แต้มเกมรอบแรกรวมเข้าคะแนนทีม"},
+ {c:5,t:"รีวิวรายวิชา",w:"เดี่ยว",review:1,d:"บอกตัวเองก่อนและหลังเรียน บอกรายวิชา ให้หัวใจเกมแต่ละเกม เสนอสิ่งที่อยากให้ปรับ และรีวิวครูผู้สอน ใช้เวลาประมาณ 5–7 นาที คำตอบเก็บแยกจากรหัสนิสิต ครูไม่รู้ว่าใครเขียนอะไร ป้ายนี้เปิดเมื่อครูเปิดรับรีวิว และไม่นับในคะแนนมีส่วนร่วม"}
 ];
 const NS="http://www.w3.org/2000/svg",svg=$("map");
 const H=80+(N.length-1)*76+70;svg.setAttribute("viewBox","0 0 360 "+H);
@@ -130,12 +131,13 @@ N.forEach((n,i)=>{n.x=i%2?260:90;n.y=80+i*76});
 let OPEN={1:true},ME=null,sel=0;
 function h(tag,a,p){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e}
 function stateOf(n){
+  if(n.review)return ST&&ST.review?(ST.review.done?"done":ST.review.open?"live":"lock"):"lock";
   if(n.c===1&&ME&&ME.lv>=4)return"done";
   if(n.m==="ch2-collect"&&ME&&ME.hh&&ME.hh.met)return"done";
   if(n.present){const p=ME&&ME.pr&&ME.pr[n.present];if(p&&p.need&&p.rated>=p.need)return"done"}
   else if(n.m&&ME&&ME.m[n.m])return"done";
   return OPEN[n.c]?"live":"lock"}
-function current(){const i=N.findIndex(n=>!n.exam&&stateOf(n)==="live");return i<0?-1:i}
+function current(){const i=N.findIndex(n=>!n.exam&&!n.review&&stateOf(n)==="live");return i<0?-1:i}
 function draw(){
   svg.innerHTML="";
   [[30,130],[326,70],[320,230],[36,330],[326,420],[30,520],[322,620],[34,700],[326,790],[30,860],[322,910]].forEach(t=>{const g=h("g",{transform:`translate(${t[0]} ${t[1]})`},svg);h("rect",{x:-2,y:0,width:4,height:9,fill:"var(--path)"},g);h("circle",{cx:0,cy:-4,r:10,fill:"var(--leaf2)",stroke:"var(--line)","stroke-width":2},g)});
@@ -182,11 +184,13 @@ function peerLink(){const b=$("peerBtn");if(!b)return;if(!PEER_URL||PEER_URL.ind
 const COLLECT_URL="https://script.google.com/macros/s/AKfycbwNZg3y8o0rIvcGZSSa0n740O2jtiEFUjOmJajwwtEa4UzN_tjbrW-98kxp1DveSU7-/exec"; // ใส่ลิงก์แอปเก็บข้อมูลครัวเรือนที่นี่
 const EXAM_URL="https://script.google.com/macros/s/AKfycbwvzBoOEI-YC189WUAbcLaYhSQD5kG2OEj2TAkZb4k5XdalvcXEwXpjF48MBldRFcnN/exec"; // ลิงก์ /exec ของระบบสอบย่อยบทที่ 3
 const PEER_ROUNDS=[["EV0364-W1","ประเมินเพื่อนครั้งที่ 1 (ใบงานที่ 1)","2026-11-30"],["EV0364-W2","ประเมินเพื่อนครั้งที่ 2 (ใบงานที่ 2)","2026-12-14"]]; // [รหัสรอบในระบบประเมินเพื่อน, ชื่อที่แสดง, เริ่มเตือนตั้งแต่วันที่]
-let ALB=false;
+let ALB=false,ST=null;
+const REVIEW_URL=()=>EXAM_URL+"?page=review"+(ME&&ME.sid?"&sid="+encodeURIComponent(ME.sid):"");
 async function alertPoll(){if(!ME||ALB||EXAM_URL.indexOf("/exec")<0)return;ALB=true;
-  try{const r=await fetch(EXAM_URL+"?q=status&sid="+encodeURIComponent(ME.sid),{redirect:"follow"}),j=await r.json();if(j&&j.ok)alertDraw(j)}catch(e){}finally{ALB=false}}
+  try{const r=await fetch(EXAM_URL+"?q=status&sid="+encodeURIComponent(ME.sid),{redirect:"follow"}),j=await r.json();if(j&&j.ok){const was=JSON.stringify(ST&&ST.review);ST=j;alertDraw(j);if(JSON.stringify(j.review)!==was){draw();if(!$("modal").hidden&&N[sel]&&N[sel].review)pick(sel,true)}}}catch(e){}finally{ALB=false}}
 function alertDraw(j){const d=new Date(),today=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"),q=ME&&ME.sid?"?sid="+encodeURIComponent(ME.sid):"",items=[];
   if(j.exam&&j.exam.open&&!j.exam.done)items.push(["📝 สอบย่อยบทที่ 3 เปิดแล้ว","เข้าห้องสอบ",EXAM_URL+q]);
+  if(j.review&&j.review.open&&!j.review.done)items.push(["💬 รีวิวรายวิชาเปิดแล้ว","เขียนรีวิว",REVIEW_URL()]);
   if(j.peer&&!j.peerErr&&PEER_URL.indexOf("/exec")>=0)PEER_ROUNDS.forEach(([id,t,from])=>{if(today>=from&&!j.peer[id])items.push(["⚠️ ยังไม่ได้"+t,"ไปประเมินเพื่อน",PEER_URL+q])});
   const el=$("al-b");el.innerHTML="";items.forEach(([t,b,u])=>{const row=document.createElement("div"),s=document.createElement("b"),a=document.createElement("a");row.className="al";s.textContent=t;a.className="btn";a.href=u;a.target="_blank";a.rel="noopener";a.textContent=b;row.append(s,a);el.appendChild(row)});
   $("alerts").hidden=!items.length}
@@ -203,7 +207,7 @@ function pick(i,quiet){sel=i;draw();const n=N[i],s=stateOf(n),el=$("detail");el.
   const add=(tag,txt,cls)=>{const e=document.createElement(tag);if(cls)e.className=cls;e.textContent=txt;el.appendChild(e);return e};
   add("div",`ป้ายที่ ${i+1} จาก ${N.length} · ${CHS[n.c]}`,"tag");add("h3",n.t);
   const ch=document.createElement("div");ch.className="chips";
-  [[n.w,n.w==="ทีม"?"chip team":"chip"],[s==="done"?"ผ่านแล้ว":s==="live"?"เปิดแล้ว":"ยังไม่เปิด","chip "+s],[n.exam?"สอบ · ครูตรวจ":n.present?"ครู + เพื่อนให้ดาว":n.teacher?"ครูให้คะแนน":"ตรวจอัตโนมัติ","chip"]].forEach(c=>{const x=document.createElement("span");x.className=c[1];x.textContent=c[0];ch.appendChild(x)});
+  [[n.w,n.w==="ทีม"?"chip team":"chip"],[s==="done"?"ผ่านแล้ว":s==="live"?"เปิดแล้ว":"ยังไม่เปิด","chip "+s],[n.review?"ไม่ระบุชื่อ":n.exam?"สอบ · ครูตรวจ":n.present?"ครู + เพื่อนให้ดาว":n.teacher?"ครูให้คะแนน":"ตรวจอัตโนมัติ","chip"]].forEach(c=>{const x=document.createElement("span");x.className=c[1];x.textContent=c[0];ch.appendChild(x)});
   el.appendChild(ch);add("p",n.d,"note");
   if(n.game){if(ME)add("p",`ด่านที่ผ่าน ${ME.lv}/4 · ดาว ${ME.st}/12`,"note");const w=document.createElement("div"),a=document.createElement("a");a.className="btn";a.href="game.html";a.textContent="เข้าเกม";w.appendChild(a);el.appendChild(w)}
   else if(n.m==="ch2-dummy"){
@@ -217,6 +221,8 @@ function pick(i,quiet){sel=i;draw();const n=N[i],s=stateOf(n),el=$("detail");el.
     if(s!=="lock"&&!(w&&w.stars>=0)){const f=document.createElement("div");f.innerHTML='<button class="btn" type="button" id="lkbtn">กลุ่มทำเสร็จแล้ว แจ้งอาจารย์ตรวจ</button><p class="note" id="lkmsg" hidden></p>';el.appendChild(f);$("lkbtn").onclick=sendLink}
   }
   else if(n.m==="ch2-collect"&&ME&&ME.hh){const h=ME.hh;add("p",`กลุ่มของคุณเก็บได้ ${h.count} หลัง จากโควตา ${h.quota} หลัง (${h.members} คน × 3)`+(h.bonus?` · เกินโควตา ได้โบนัส +${h.bonus}`:h.met?" · ครบโควตาแล้ว":""),"note");if(COLLECT_URL){const w=document.createElement("div"),a=document.createElement("a");a.className="btn";a.href=COLLECT_URL;a.target="_blank";a.rel="noopener";a.textContent="เปิดแอปเก็บข้อมูลครัวเรือน";w.appendChild(a);el.appendChild(w)}add("p","จำนวนหลังอัปเดตภายในประมาณ 1 นาทีหลังบันทึก แล้วเปิดหน้านี้ใหม่","note")}
+  else if(n.review){if(s==="done"){add("p","คุณรีวิวรายวิชาแล้ว ขอบคุณมากค่ะ 🌼","note");return}if(s==="lock"){add("p","ครูจะเปิดรับรีวิวช่วงท้ายรายวิชา","note");return}
+    const w=document.createElement("div"),a=document.createElement("a");a.className="btn";a.href=REVIEW_URL();a.target="_blank";a.rel="noopener";a.textContent="เขียนรีวิว";w.appendChild(a);el.appendChild(w)}
   else if(n.exam){if(s==="lock")return;if(EXAM_URL.indexOf("/exec")<0){add("p","ครูจะเปิดลิงก์สอบในชั้นเรียน","note");return}
     const w=document.createElement("div"),a=document.createElement("a");a.className="btn";a.href=EXAM_URL+(ME&&ME.sid?"?sid="+encodeURIComponent(ME.sid):"");a.target="_blank";a.rel="noopener";a.textContent="เข้าห้องสอบ";w.appendChild(a);el.appendChild(w);
     add("p","เปิดหน้าสอบในแท็บใหม่ ถ้าครูยังไม่เปิดสอบ ระบบจะแจ้งให้รอ ป้ายนี้ไม่นับในคะแนนมีส่วนร่วม","note")}
@@ -255,7 +261,7 @@ function part(){
   if(!ME){$("part").hidden=true;return}
   $("part").hidden=false;let tot=0;const rows=[];
   for(let c=1;c<=5;c++){let v=null,x="";if(c===1){v=Math.min(1,ME.lv/4)}
-    else if(N.some(n=>n.c===c&&n.m)){const ns=N.filter(n=>n.c===c&&!n.exam),k=ns.reduce((a,n)=>a+nodeVal(n),0);v=k/ns.length;x=` (${+k.toFixed(2)}/${ns.length} ภารกิจ)`}
+    else if(N.some(n=>n.c===c&&n.m)){const ns=N.filter(n=>n.c===c&&!n.exam&&!n.review),k=ns.reduce((a,n)=>a+nodeVal(n),0);v=k/ns.length;x=` (${+k.toFixed(2)}/${ns.length} ภารกิจ)`}
     if(v!=null)tot+=v;
     rows.push(`<tr><td>${CHS[c]}</td><td class="n">${v==null?'<span class="note">รอระบบ</span>':v.toFixed(2)+" / 1"+x}</td></tr>`)}
   const bn=(ME.hh&&ME.hh.bonus)||0;if(bn)rows.push(`<tr><td>โบนัสเก็บข้อมูลเกินโควตา</td><td class="n">+${bn}</td></tr>`);
