@@ -75,10 +75,12 @@ body.big .who b{font-size:19px}body.big .val{font-size:20px}body.big h3{font-siz
   <button class="btn" data-t="ms">ผู้นำแต่ละด่าน</button>
   <button class="btn" data-t="fin">เล่นครบทุกบท</button>
   <button class="btn" data-t="sp">รางวัลพิเศษและกลุ่ม</button>
+  <button class="btn" data-t="c5">คะแนนบทที่ 5</button>
 </nav>
 <section class="card" data-p="ch"><h2>แชมป์แต่ละบท</h2><div class="note" id="chnote"></div><div class="grid" id="chg"></div></section>
 <section class="card" data-p="ms" hidden><h2>ผู้นำแต่ละด่าน</h2><div class="note">เรียงจากดาวที่ดีที่สุด ถ้าดาวเท่ากันใช้จำนวนครั้งที่ส่งน้อยกว่า แล้วจึงดูแต้มเกมของบทนั้น · คนที่เท่ากันทุกอย่างได้อันดับเดียวกัน</div><div class="grid" id="msg2"></div></section>
 <section class="card" data-p="fin" hidden><h2>เล่นครบทุกบท</h2><div class="stats" id="fst"></div><div id="flist" style="margin-top:12px"></div></section>
+<section class="card" data-p="c5" hidden><h2>คะแนนบทที่ 5 · นักล่ามอนยาเพี้ยน (มากไปน้อย)</h2><div class="note">เรียงตามแต้มเกมรอบแรก (ร้อยละตอบถูก × 100 + เหรียญ) ถ้าเท่ากันดูดาวรวม 3 ป้าย แล้วดาวการใช้ยา · คนที่ยังไม่มีคะแนนอยู่ท้ายตาราง</div><div class="stats" id="c5st"></div><div id="c5list" style="margin-top:12px"></div></section>
 <section class="card" data-p="sp" hidden><h2>รางวัลพิเศษและกลุ่ม</h2><div class="grid" id="spg"></div></section>
 <div class="note" id="foot" style="text-align:center"></div>
 </div>
@@ -155,7 +157,7 @@ function render(){
   $("chnote").textContent="อันดับ 1–3 ของแต่ละบท (คนที่คะแนนเท่ากันทุกเกณฑ์ได้อันดับเดียวกัน)";
   $("chg").innerHTML=chapterAwards().map(x=>awardCard(x.c,x.t,x.d,podium(x.a,x.v,6)+`<div class="more">เล่นแล้ว ${x.a.length} คน</div>`)).join("");
   $("msg2").innerHTML=missionAwards().map(x=>awardCard(x.M.c,x.M.t,`เล่นแล้ว ${x.a.length} คน · ได้ดาวเต็ม ${x.M.k==="ch1"?x.a.filter(y=>st1(y.r)>=12).length:x.a.filter(y=>(mb(y.r,x.M.k).best||0)>=3).length} คน`,podium(x.a,x.v,5))).join("");
-  renderFinish();renderSpecial();
+  renderFinish();renderSpecial();renderCh5();
   $("foot").textContent="หน้านี้เห็นเฉพาะครู (ใช้รหัสครู) · กด \"แสดง\" เพื่อสลับชื่อเล่น/ชื่อจริงก่อนขึ้นจอ";
   setTab(TAB)}
 function renderFinish(){
@@ -166,6 +168,17 @@ function renderFinish(){
   const ck=v=>v?'<span class="ok">✓</span>':'<span class="no">–</span>';
   $("flist").innerHTML=list.length?`<div class="note" style="margin-bottom:6px">รายชื่อคนที่เล่นครบ 5 บท และคนที่ขาดอีก 1 บท (เรียงตามดาวรวม) · "ครบทุกป้าย" = ผ่าน 4 ด่านบทที่ 1 และส่งทุกภารกิจเดี่ยวบทที่ 2–5</div><div class="tw"><table><tr><th>#</th><th>ชื่อ</th><th>กลุ่ม</th>${[1,2,3,4,5].map(c=>`<th class="c">บท ${c}</th>`).join("")}<th class="c">ครบทุกป้าย</th><th class="c">ดาวรวม</th></tr>`+
     list.map((r,i)=>`<tr><td>${i+1}</td><td><b>${esc(nm(r))}</b><div class="note">${esc(NICK?r.name:r.nick)}</div></td><td>${esc(r.group||"-")}</td>${[1,2,3,4,5].map(c=>`<td class="c">${ck(played[c](r))}</td>`).join("")}<td class="c">${fullClear(r)?'<span class="ok">ครบ ★</span>':'<span class="no">–</span>'}</td><td class="c">${totalStars(r)}/${maxStars}</td></tr>`).join("")+"</table></div>":'<div class="empty">ยังไม่มีใครเล่นถึง 4 บท</div>'}
+function renderCh5(){
+  const K=CH_KEYS[5],bs=(r,k)=>+((mb(r,k)||{}).best)||0,tot=r=>K.reduce((a,k)=>a+bs(r,k),0);
+  const done=ROWS.filter(r=>played[5](r)||gamePts[5](r)>0),wait=ROWS.filter(r=>!(played[5](r)||gamePts[5](r)>0));
+  const a=ranked(done,r=>[gamePts[5](r),tot(r),bs(r,"ch5-rdu")],()=>true);
+  const pts=done.map(r=>gamePts[5](r)),avg=pts.length?Math.round(pts.reduce((x,y)=>x+y,0)/pts.length):0;
+  $("c5st").innerHTML=[[done.length,"เล่นแล้ว (คน)"],[wait.length,"ยังไม่มีคะแนน (คน)"],[avg,"แต้มเฉลี่ย"],[pts.length?Math.max(...pts):0,"แต้มสูงสุด"]].map(([n,l])=>`<div><b>${n}</b><span>${l}</span></div>`).join("");
+  const sc=v=>"★".repeat(v)+"☆".repeat(3-v);
+  const rows=a.map(x=>{const r=x.r;return `<tr><td>${x.rank}</td><td><b>${esc(nm(r))}</b><div class="note">${esc(NICK?r.name:r.nick)}</div></td><td>${esc(r.group||"-")}</td><td class="c"><b>${gamePts[5](r)}</b></td><td class="c">${sc(bs(r,"ch5-rdu"))}</td><td class="c">${sc(bs(r,"ch5-role"))}</td><td class="c">${sc(bs(r,"ch5-culture"))}</td><td class="c">${tot(r)}/9</td><td class="c">${+((mb(r,"ch5-rdu")||{}).attempts)||0}</td></tr>`}).join("")
+    +wait.sort((x,y)=>String(x.group).localeCompare(String(y.group),"th",{numeric:true})||String(x.sid).localeCompare(String(y.sid))).map(r=>`<tr style="opacity:.55"><td>–</td><td><b>${esc(nm(r))}</b><div class="note">${esc(NICK?r.name:r.nick)}</div></td><td>${esc(r.group||"-")}</td><td class="c" colspan="6"><span class="no">ยังไม่มีคะแนน</span></td></tr>`).join("");
+  $("c5list").innerHTML=`<div class="tw"><table><tr><th>#</th><th>ชื่อ</th><th>กลุ่ม</th><th class="c">แต้มเกม</th><th class="c">การใช้ยา</th><th class="c">บทบาทพยาบาล</th><th class="c">พหุวัฒนธรรม</th><th class="c">ดาวรวม</th><th class="c">เล่น (ครั้ง)</th></tr>${rows}</table></div>`;
+}
 function renderSpecial(){
   const out=[];
   // ยอดนักสะสมดาว (ทุกบท)
